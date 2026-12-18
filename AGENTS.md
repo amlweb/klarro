@@ -24,6 +24,7 @@ It is multi-user and starts as a desktop web app. A mobile app comes later.
 ## Folder layout
 
 ```
+package.json            Root scripts only: `npm run dev` starts all apps (concurrently)
 web/                    React app
   src/main.tsx          ThemeProvider + AuthProvider + App
   src/theme.ts          MUI theme (colours, shape). Style through the theme first.
@@ -35,6 +36,9 @@ server/
   src/index.ts          Express app and routes
   src/auth.ts           requireUser middleware (checks the Bearer token)
   src/supabase.ts       supabaseForUser(token): acts as the user, so RLS applies
+  src/extract/schema.ts     Zod schemas: extraction fields (sent to Claude) and request body
+  src/extract/fetchPage.ts  Downloads a URL (SSRF guard, limits) and cleans HTML to text
+  src/extract/claude.ts     The Claude call (structured outputs) and the system prompt
 supabase/migrations/    SQL schema. Every DB change gets a new migration file here.
 mobile/                 (later) Flutter app
 ```
@@ -45,6 +49,9 @@ mobile/                 (later) Flutter app
 cd web    && cp .env.example .env.local && npm install && npm run dev   # http://localhost:5173
 cd server && cp .env.example .env       && npm install && npm run dev   # http://localhost:3001/health
 ```
+
+Or from the root: `npm run install:all` once, then `npm run dev` starts web and server together
+(`concurrently`, see the root `package.json`). Add a `dev:<app>` script there for new apps.
 
 Checks before you finish a change:
 
