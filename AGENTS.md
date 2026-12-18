@@ -90,8 +90,3 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 3. Desktop UI: add-ad form, ad detail view, list with filters (work mode, location, tech)
 4. Flutter mobile app; extras such as matching ads to the user's skills and application tracking
 
-## Working with the owner
-
-The owner is an experienced frontend developer who is practising English.
-Explain in clear, simple English. Prefer showing the path (steps, hints, where to look)
-over only handing over finished answers.

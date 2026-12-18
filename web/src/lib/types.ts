@@ -1,11 +1,12 @@
 export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown'
+export type ExtractionStatus = 'pending' | 'success' | 'failed'
 
 export interface JobAd {
   id: string
   user_id: string
   source_url: string | null
   raw_text: string | null
-  extraction_status: 'pending' | 'done' | 'failed'
+  extraction_status: ExtractionStatus
   title: string | null
   company: string | null
   location: string | null
