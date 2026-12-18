@@ -1,0 +1,80 @@
+{
+  "version": "1.0.0",
+  "createdAt": "2026-11-27T20:01:23.297Z",
+  "lastModified": "2026-11-28T19:21:34.555Z",
+  "wizard": {
+    "completed": true,
+    "steps": {
+      "provider": {
+        "completed": true,
+        "value": "vscode-copilot"
+      },
+      "model": {
+        "completed": true,
+        "value": "gpt-5.2-codex"
+      },
+      "apiKey": {
+        "completed": false,
+        "hasValue": false
+      },
+      "wcagLevel": {
+        "completed": true,
+        "value": "AA"
+      },
+      "language": {
+        "completed": true,
+        "value": "en"
+      },
+      "jiraConfig": {
+        "completed": false
+      },
+      "ollamaUrl": {
+        "completed": false
+      }
+    },
+    "completedAt": "2026-11-27T20:02:33.095Z"
+  },
+  "settings": {
+    "ai": {
+      "provider": "vscode-copilot",
+      "selectedModel": "gpt-5.2-codex",
+      "apiKeyConfigured": false,
+      "autoTestOnChange": false
+    },
+    "aiModels": {
+      "selectedModel": "gpt-5.2-codex"
+    },
+    "language": "en",
+    "wcagLevel": "AA",
+    "strictMode": false,
+    "customRulesPath": "",
+    "contextAwareAnalysis": true,
+    "analysisDisabilityFocus": [],
+    "autoApply": false,
+    "includeComments": true,
+    "commentStyle": "single-line",
+    "enableStatistics": true,
+    "responseDetail": "summary",
+    "interfacePreferences": {},
+    "browserIntegration": {},
+    "shortcuts": {
+      "analyzeOpenCode": "ctrl+alt+w",
+      "analyzeSelectedCode": "ctrl+alt+shift+w",
+      "showInterface": "ctrl+alt+u"
+    },
+    "customPrompt": "",
+    "jira": {}
+  },
+  "statistics": {
+    "enabled": true,
+    "sessionCount": 0,
+    "totalAnalyses": 0,
+    "totalImprovements": 0
+  },
+  "metadata": {
+    "extensionVersion": "1.1.7",
+    "vscodeVersion": "1.147.0",
+    "platform": "linux",
+    "workspaceId": "file:///home/dziewczyny3/workspace/0.AMLWEB/klarro"
+  }
+}
