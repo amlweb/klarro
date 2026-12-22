@@ -5,7 +5,7 @@ import type { JobAd } from '../lib/types'
 import DeleteAdDialog from './DeleteAdDialog'
 
 interface Props {
-  ad: Pick<JobAd, 'id' | 'title'>
+  ad: Pick<JobAd, 'id' | 'title' | 'company'>
   /** Called after the ad is deleted. */
   onDeleted: () => void
 }

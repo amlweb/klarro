@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
 import { deleteJobAd } from '../lib/jobs'
+import { adLabel } from '../lib/format'
 import type { JobAd } from '../lib/types'
 
 interface Props {
-  ad: Pick<JobAd, 'id' | 'title'>
+  ad: Pick<JobAd, 'id' | 'title' | 'company'>
   open: boolean
   onClose: () => void
   /** Called after the ad is deleted. */
@@ -43,7 +44,7 @@ export default function DeleteAdDialog({ ad, open, onClose, onDeleted }: Props) 
       <DialogTitle id={titleId}>Delete this ad?</DialogTitle>
       <DialogContent>
         <DialogContentText id={textId}>
-          “{ad.title ?? 'Untitled ad'}” will be removed from your list. You cannot undo this.
+          “{adLabel(ad)}” will be removed from your list. You cannot undo this.
         </DialogContentText>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>

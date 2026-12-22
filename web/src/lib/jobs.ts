@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { JobAd } from './types'
+import type { ApplicationStatus, JobAd } from './types'
 
 /**
  * Data access for the job_ads table, straight from the browser.
@@ -34,4 +34,18 @@ export async function getJobAd(id: string): Promise<JobAd | null> {
 export async function deleteJobAd(id: string): Promise<void> {
   const { error } = await supabase.from('job_ads').delete().eq('id', id)
   if (error) throw new Error(error.message)
+}
+
+/** Sets the application status. The database updates status_changed_at. Returns the updated ad. */
+export async function updateApplicationStatus(id: string, status: ApplicationStatus): Promise<JobAd> {
+  const { data, error } = await supabase
+    .from('job_ads')
+    .update({ application_status: status })
+    .eq('id', id)
+    .select()
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  // No row: the ad was deleted (e.g. in another tab), or RLS hides it.
+  if (!data) throw new Error('This ad no longer exists. Refresh the page.')
+  return data as JobAd
 }

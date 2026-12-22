@@ -15,8 +15,8 @@ to keep the ads I had applied to, see them side by side, and know where each app
 
 Job ads put the same facts in different places, in different words, and often in two languages.
 Comparing ten offers means reading ten long pages. Klarro reads each ad once and keeps only the parts
-that matter for a decision, in the same format every time. The next step is **application tracking**:
-a status and a timeline for every ad (applied, interview, offer, rejected), so the whole process is
+that matter for a decision, in the same format every time. Each ad also has an **application status**
+(new, applied, in progress, waiting for response, rejected, archived), so the whole process is
 visible at a glance.
 
 It is also my portfolio project: a full-stack app with an AI feature, built with production habits
@@ -34,6 +34,10 @@ such as row-level security, input validation, CI and small pull requests.
 5. The ad is saved in **Postgres** as the signed-in user, so database rules decide who can see it.
 6. The user goes back to **My job applications** and sees the new ad with its key facts. If the extraction
    failed, the ad is still in the list, marked as failed.
+7. The user tracks each application by clicking its **status** chip: New → Applied → In progress →
+   Waiting for response → Rejected, or Archived to hide it from the main list.
+8. From each ad's **⋮** menu, the user opens **Details** (all extracted facts, the original text and
+   a link to the source), **archives** the ad, or **deletes** it for good after a confirmation.
 
 ## Tech stack
 
@@ -59,6 +63,10 @@ such as row-level security, input validation, CI and small pull requests.
   `null` instead of a guess, and the server validates the result before it saves it.
 - **Failures stay visible.** An ad is saved as `pending` first, then marked `done` or `failed`,
   so the user never loses an ad without knowing why.
+- **Accessible UI.** Every control works with the keyboard, menus and dialogs have ARIA labels,
+  focus moves to a sensible place after a delete, and chip colours have a contrast of at least 7:1.
+- **Safe links.** Stored URLs are checked before they go into a link, so only `http` and `https`
+  addresses can be opened.
 
 ## Project structure
 
@@ -120,9 +128,11 @@ Then open http://localhost:5173, sign in, and click **Add ad**.
 2. ✅ Extraction with Claude (`POST /api/ads/extract`)
 3. 🚧 Desktop UI
    - ✅ Add-ad form on its own page (`/ads/new`), link or pasted text
-   - List of ads with status (done / failed)
+   - ✅ List of ads, with Active and Archived tabs
    - ✅ Ad detail view: key facts, skills, benefits, original text, link to the source
-   - ✅ Delete an ad
+   - ✅ Archive or delete an ad
    - Filters: work mode, location, tech
-4. Application tracking: status and progress for every ad you applied to
+4. 🚧 Application tracking
+   - ✅ Application status per ad (New, Applied, In progress, Waiting for response, Rejected, Archived)
+   - Timeline of status changes
 5. Flutter mobile app on the same backend

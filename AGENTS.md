@@ -12,7 +12,7 @@ Ads are saved per user so they can be listed, filtered and compared.
 It is multi-user and starts as a desktop web app. A mobile app comes later.
 
 The owner built it during a personal job search, to organise the ads the owner applied to and to track
-the status and progress of each application (application tracking is a planned step).
+the status and progress of each application (application status works; a timeline of changes is planned).
 It is also a **portfolio project shown to recruiters**, so code quality, clear commits and
 an accurate `README.md` matter. The README describes only features that already work.
 
@@ -33,16 +33,20 @@ package.json            Root scripts only: `npm run dev` starts all apps (concur
 web/                    React app
   src/main.tsx          ThemeProvider + BrowserRouter + AuthProvider + App
   src/App.tsx           Routes: /login, /ads, /ads/new, /ads/:id; RequireAuth and GuestOnly guards
-  src/theme.ts          MUI theme (colours, shape). Style through the theme first.
+  src/theme.ts          MUI theme: Inter font, indigo palette, component defaults. Style through the theme first.
   src/auth/             AuthProvider and useAuth() (Supabase session)
   src/lib/supabase.ts   Browser Supabase client
   src/lib/types.ts      JobAd type (mirrors the job_ads table)
-  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd). Pages import these, never query directly.
+  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd, updateApplicationStatus).
+                        Pages import these, never query directly.
   src/lib/api.ts        Calls to our server (extractAd), with the user's token
   src/lib/format.ts     formatSalary, formatDate
+  src/lib/applicationStatus.ts  Status order, labels, descriptions and chip colours
   src/lib/url.ts        isHttpUrl: check every stored URL with it before putting it into href
-  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Delete), WorkModeChip,
+  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Archive, Delete), WorkModeChip,
+                        ApplicationStatusChip (click to change the status),
                         DeleteAdDialog (confirmation), DeleteAdButton (detail view)
+  src/hooks/            useApplicationStatus: the one way to change a status (shared busy guard)
   src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id)
 server/
   src/index.ts          Express app and routes
@@ -80,7 +84,10 @@ protected: changes go in through pull requests, and the `web` and `server` check
 The `public.job_ads` table has one row per ad, owned by `user_id` (defaults to `auth.uid()`).
 Arrays: `contract_types`, `benefits`, `tech_requirements`, `nice_to_have`.
 `work_mode` is one of `remote | hybrid | onsite | unknown`.
-`extraction_status` is one of `pending | done | failed`.
+`extraction_status` is one of `pending | done | failed` (did the AI extraction work).
+`application_status` is one of `new | applied | in_progress | waiting | rejected | archived`
+(where the user is with the application; default `new`). A trigger sets `status_changed_at`
+whenever it changes. `archived` ads are shown on the Archived tab, not in the main list.
 When you change the schema, update the migration, `web/src/lib/types.ts` and the extraction schema together.
 
 ## Rules
@@ -95,7 +102,12 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
    service-role (secret) key unless there is a clear, reviewed reason.
 4. **The browser only gets public values:** the Supabase URL and the publishable key.
 5. **UI:** use MUI components and the theme (`sx`, `theme.ts`) instead of custom CSS.
-   Keep it accessible: labels on inputs, and keyboard-friendly controls.
+   Keep it accessible: labels on inputs, and keyboard-friendly controls. Patterns used in the app:
+   - Ad cards are not clickable as a whole. Actions live in the card's ⋮ menu (Details, Delete).
+   - Destructive actions ask for confirmation in a dialog, with the focus starting on "Cancel".
+   - When an element disappears (e.g. a deleted card), move the focus somewhere sensible, such as the page heading.
+   - Text on coloured chips needs a contrast of at least 4.5:1. Prefer a light background with dark text.
+   - Check stored URLs with `isHttpUrl` (`lib/url.ts`) before putting them into `href`.
 6. **TypeScript strict** everywhere. Avoid `any`.
 7. **Git:** never commit or push without the owner's approval, and ask again for each commit.
    The owner decides how changes are grouped into commits and branches; do not propose splitting them.
@@ -111,11 +123,14 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 3. 🚧 Desktop UI
    - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`, `/ads/:id`
    - ✅ Add-ad form on its own page: link or pasted text, both on one view (no tabs)
-   - Ad list with status chips (failed / pending)
+   - ✅ Ad list; Active / Archived tabs (`/ads?view=archived`)
    - ✅ Ad detail view (`/ads/:id`): key facts, skills, benefits, original text, link to the source
-   - ✅ Delete an ad: from the card's ⋮ menu or the detail view, after a confirmation dialog
+   - ✅ Archive an ad from the card's ⋮ menu; delete it for good from the ⋮ menu or the detail view,
+     after a confirmation dialog
    - Filters on the list: work mode, location, tech
-4. Application tracking: a status for every ad the user applied to (e.g. applied, interview,
-   offer, rejected) and a timeline of its progress
+4. 🚧 Application tracking
+   - ✅ Application status per ad: New, Applied, In progress, Waiting for response, Rejected, Archived.
+     Change it from the chip on the card or on the detail view.
+   - A timeline of status changes with dates (planned: a separate `application_events` table)
 5. Flutter mobile app; extras such as matching ads to the user's skills
 

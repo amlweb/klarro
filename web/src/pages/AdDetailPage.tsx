@@ -21,15 +21,17 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router'
 import { getJobAd } from '../lib/jobs'
-import { formatDate, formatSalary } from '../lib/format'
+import { adLabel, formatDate, formatSalary } from '../lib/format'
 import type { JobAd } from '../lib/types'
 import WorkModeChip from '../components/WorkModeChip'
 import { isHttpUrl } from '../lib/url'
 import DeleteAdButton from '../components/DeleteAdButton'
+import ApplicationStatusChip from '../components/ApplicationStatusChip'
+import { useApplicationStatus } from '../hooks/useApplicationStatus'
 
 /** State passed to /ads after a delete, to show a "Deleted" message there. */
 export interface DeletedAdState {
-  deleted?: { title: string | null }
+  deleted?: { label: string }
 }
 
 const workModeText: Record<string, string> = {
@@ -94,12 +96,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function AdDetail({ ad }: { ad: JobAd }) {
+function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }) {
   const navigate = useNavigate()
+  const status = useApplicationStatus(ad, onChange)
   const salary = formatSalary(ad)
 
   const handleDeleted = () => {
-    const state: DeletedAdState = { deleted: { title: ad.title } }
+    const state: DeletedAdState = { deleted: { label: adLabel(ad) } }
     navigate('/ads', { replace: true, state })
   }
   const failed = ad.extraction_status === 'failed'
@@ -111,11 +114,12 @@ function AdDetail({ ad }: { ad: JobAd }) {
 
       <Box component="header" sx={{ mb: 4 }}>
         <Typography variant="h4" component="h1" sx={{ wordBreak: 'break-word' }}>
-          {ad.title ?? 'Untitled ad'}
+          {ad.company ?? ad.title ?? 'Untitled ad'}
         </Typography>
-        {(ad.company || ad.location) && (
+        {/* Company first; the job title (if the company is the heading) and the location below. */}
+        {((ad.company && ad.title) || ad.location) && (
           <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: '1.05rem' }}>
-            {[ad.company, ad.location].filter(Boolean).join(' · ')}
+            {[ad.company ? ad.title : null, ad.location].filter(Boolean).join(' · ')}
           </Typography>
         )}
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 2 }}>
@@ -181,6 +185,17 @@ function AdDetail({ ad }: { ad: JobAd }) {
                 Key facts
               </Typography>
               <Stack component="dl" spacing={2} sx={{ m: 0 }}>
+                <Fact label="Application status">
+                  <Box component="span" sx={{ display: 'inline-block', mt: 0.5 }}>
+                    <ApplicationStatusChip ad={ad} onSelect={status.setStatus} busy={status.busy} />
+                  </Box>
+                  {status.error && (
+                    <Alert severity="error" onClose={status.clearError} sx={{ mt: 1 }}>
+                      {status.error}
+                    </Alert>
+                  )}
+                </Fact>
+                <Fact label="Status since">{formatDate(ad.status_changed_at)}</Fact>
                 <Fact label="Salary">{salary}</Fact>
                 <Fact label="Work mode">{ad.work_mode ? workModeText[ad.work_mode] : null}</Fact>
                 <Fact label="Contract">{ad.contract_types.length ? ad.contract_types.join(', ') : null}</Fact>
@@ -277,5 +292,5 @@ export default function AdDetailPage() {
     )
   }
 
-  return <AdDetail ad={ad} />
+  return <AdDetail ad={ad} onChange={(updated) => setResult({ id, ad: updated, error: null })} />
 }
