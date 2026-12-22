@@ -38,18 +38,6 @@ npm run dev           # starts web + server; Ctrl+C stops both
 
 Use `npm run dev:web` or `npm run dev:server` to start only one app.
 
-## How the pieces talk
-
-```
-Browser (React) ──login, read own ads──▶ Supabase (Auth + Postgres with RLS)
-      │
-      └──"extract this ad" + user token──▶ Node server ──▶ Claude API
-                                               └──save result──▶ Supabase
-```
-
-- The Supabase **publishable key** is public by design. The data is protected by Row Level Security: each user sees only their own rows.
-- The **Claude API key** is secret. It lives only in `server/.env` and never in the web app.
-
 ## Roadmap
 
 1. ✅ Foundations: repo, Supabase project, login, `job_ads` table
