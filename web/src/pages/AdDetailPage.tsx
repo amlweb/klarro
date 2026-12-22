@@ -19,7 +19,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router'
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router'
+import { listUrlFrom } from '../lib/listState'
 import { getJobAd } from '../lib/jobs'
 import { adLabel, formatDate, formatSalary } from '../lib/format'
 import type { JobAd } from '../lib/types'
@@ -42,10 +43,12 @@ const workModeText: Record<string, string> = {
 }
 
 function BackButton() {
+  // Back to the same list the user came from (tab, search and filter), or plain /ads.
+  const location = useLocation()
   return (
     <Button
       component={RouterLink}
-      to="/ads"
+      to={listUrlFrom(location.state)}
       color="inherit"
       startIcon={<ArrowBackIcon />}
       sx={{ mb: 2, ml: -1, color: 'text.secondary' }}
@@ -98,12 +101,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const status = useApplicationStatus(ad, onChange)
   const salary = formatSalary(ad)
 
   const handleDeleted = () => {
     const state: DeletedAdState = { deleted: { label: adLabel(ad) } }
-    navigate('/ads', { replace: true, state })
+    navigate(listUrlFrom(location.state), { replace: true, state })
   }
   const failed = ad.extraction_status === 'failed'
   const pending = ad.extraction_status === 'pending'
