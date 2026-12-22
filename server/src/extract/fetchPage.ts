@@ -24,14 +24,16 @@ for (const [net, prefix] of [
   ['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8],
 ] as const) blocked.addSubnet(net, prefix, 'ipv6')
 
-function isBlockedAddress(address: string): boolean {
+/** True for an address the server must not fetch (exported for tests). */
+export function isBlockedAddress(address: string): boolean {
   // IPv4 written as IPv6, e.g. ::ffff:127.0.0.1
   const v4 = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1]
   if (v4) return blocked.check(v4, 'ipv4')
   return blocked.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4')
 }
 
-async function assertPublicUrl(url: URL) {
+/** Throws a FetchPageError unless the URL is http(s) and every address it resolves to is public. */
+export async function assertPublicUrl(url: URL) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new FetchPageError('Only http and https links are supported.')
   }
