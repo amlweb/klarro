@@ -1,21 +1,32 @@
-import type { ReactNode } from 'react'
-import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
+import { useState, type ReactNode } from 'react'
+import {
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+} from '@mui/material'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import { Link as RouterLink } from 'react-router'
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined'
-import type { JobAd, WorkMode } from '../lib/types'
+import type { JobAd } from '../lib/types'
+import WorkModeChip from './WorkModeChip'
+import DeleteAdDialog from './DeleteAdDialog'
 import { formatDate, formatSalary } from '../lib/format'
 
 /** How many tech skills to show before "+N". */
 const MAX_TECH = 6
-
-// Light background + dark text: every pair has a contrast of at least 7:1.
-const workMode: Record<Exclude<WorkMode, 'unknown'>, { label: string; bg: string; fg: string }> = {
-  remote: { label: 'Remote', bg: '#DCFCE7', fg: '#166534' },
-  hybrid: { label: 'Hybrid', bg: '#E0F2FE', fg: '#075985' },
-  onsite: { label: 'On-site', bg: '#FEF3C7', fg: '#92400E' },
-}
 
 function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
@@ -30,25 +41,77 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   )
 }
 
-export default function AdCard({ ad }: { ad: JobAd }) {
+interface Props {
+  ad: JobAd
+  /** Called after the user deleted this ad from the card menu. */
+  onDeleted: (ad: JobAd) => void
+}
+
+export default function AdCard({ ad, onDeleted }: Props) {
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const menuOpen = menuAnchor !== null
+  const menuId = `ad-menu-${ad.id}`
+  const title = ad.title ?? ad.source_url ?? 'Untitled ad'
+
   const salary = formatSalary(ad)
   const failed = ad.extraction_status === 'failed'
   const pending = ad.extraction_status === 'pending'
   const extraTech = ad.tech_requirements.length - MAX_TECH
-  const mode = ad.work_mode && ad.work_mode !== 'unknown' ? workMode[ad.work_mode] : null
+  const hasMode = ad.work_mode != null && ad.work_mode !== 'unknown'
 
   return (
-    // No hover effect yet: the card is not clickable. Add one together with the detail view (/ads/:id).
     <Card sx={failed ? { borderColor: 'error.light', bgcolor: '#FEF2F2' } : undefined}>
       <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
-        <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Typography variant="h6" component="h2" sx={{ wordBreak: 'break-word' }}>
-            {ad.title ?? ad.source_url ?? 'Untitled ad'}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap', pt: 0.5 }}>
-            {formatDate(ad.created_at)}
-          </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+            <Typography variant="h6" component="h2" sx={{ wordBreak: 'break-word' }}>
+              {title}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" component="p">
+              Added {formatDate(ad.created_at)}
+            </Typography>
+          </Box>
+          <IconButton
+            size="small"
+            aria-label={`Actions for ${title}`}
+            aria-haspopup="menu"
+            aria-controls={menuOpen ? menuId : undefined}
+            aria-expanded={menuOpen || undefined}
+            onClick={(e) => setMenuAnchor(e.currentTarget)}
+            sx={{ mt: -0.5, mr: -1 }}
+          >
+            <MoreVertIcon fontSize="small" />
+          </IconButton>
         </Stack>
+
+        <Menu
+          id={menuId}
+          anchorEl={menuAnchor}
+          open={menuOpen}
+          onClose={() => setMenuAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        >
+          <MenuItem component={RouterLink} to={`/ads/${ad.id}`}>
+            <ListItemIcon>
+              <ArticleOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Details</ListItemText>
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null)
+              setConfirmOpen(true)
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            <ListItemIcon sx={{ color: 'inherit' }}>
+              <DeleteOutlineIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Delete</ListItemText>
+          </MenuItem>
+        </Menu>
 
         {failed && (
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'error.main', mt: 1 }}>
@@ -73,9 +136,9 @@ export default function AdCard({ ad }: { ad: JobAd }) {
           </Stack>
         )}
 
-        {(mode || ad.contract_types.length > 0 || ad.tech_requirements.length > 0) && (
+        {(hasMode || ad.contract_types.length > 0 || ad.tech_requirements.length > 0) && (
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 2 }}>
-            {mode && <Chip size="small" label={mode.label} sx={{ bgcolor: mode.bg, color: mode.fg }} />}
+            <WorkModeChip mode={ad.work_mode} />
             {ad.contract_types.map((c) => (
               <Chip key={c} size="small" variant="outlined" label={c} />
             ))}
@@ -94,6 +157,16 @@ export default function AdCard({ ad }: { ad: JobAd }) {
           </Stack>
         )}
       </CardContent>
+
+      <DeleteAdDialog
+        ad={ad}
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onDeleted={() => {
+          setConfirmOpen(false)
+          onDeleted(ad)
+        }}
+      />
     </Card>
   )
 }

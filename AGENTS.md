@@ -32,15 +32,18 @@ an accurate `README.md` matter. The README describes only features that already 
 package.json            Root scripts only: `npm run dev` starts all apps (concurrently)
 web/                    React app
   src/main.tsx          ThemeProvider + BrowserRouter + AuthProvider + App
-  src/App.tsx           Routes: /login, /ads, /ads/new; RequireAuth and GuestOnly guards
+  src/App.tsx           Routes: /login, /ads, /ads/new, /ads/:id; RequireAuth and GuestOnly guards
   src/theme.ts          MUI theme (colours, shape). Style through the theme first.
   src/auth/             AuthProvider and useAuth() (Supabase session)
   src/lib/supabase.ts   Browser Supabase client
   src/lib/types.ts      JobAd type (mirrors the job_ads table)
-  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds). Pages import these, never query directly.
+  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd). Pages import these, never query directly.
   src/lib/api.ts        Calls to our server (extractAd), with the user's token
-  src/components/       AppLayout (top bar for signed-in pages), AddAdForm
-  src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new)
+  src/lib/format.ts     formatSalary, formatDate
+  src/lib/url.ts        isHttpUrl: check every stored URL with it before putting it into href
+  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Delete), WorkModeChip,
+                        DeleteAdDialog (confirmation), DeleteAdButton (detail view)
+  src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id)
 server/
   src/index.ts          Express app and routes
   src/auth.ts           requireUser middleware (checks the Bearer token)
@@ -106,10 +109,11 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 2. ✅ Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
    for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`
 3. 🚧 Desktop UI
-   - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`
+   - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`, `/ads/:id`
    - ✅ Add-ad form on its own page: link or pasted text, both on one view (no tabs)
    - Ad list with status chips (failed / pending)
-   - Ad detail view (planned URL: `/ads/:id`)
+   - ✅ Ad detail view (`/ads/:id`): key facts, skills, benefits, original text, link to the source
+   - ✅ Delete an ad: from the card's ⋮ menu or the detail view, after a confirmation dialog
    - Filters on the list: work mode, location, tech
 4. Application tracking: a status for every ad the user applied to (e.g. applied, interview,
    offer, rejected) and a timeline of its progress

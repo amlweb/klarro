@@ -3,16 +3,11 @@ import { Alert, Box, Button, Card, CardContent, Divider, Stack, TextField, Typog
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import { ApiError, extractAd, type ExtractInput } from '../lib/api'
 import type { JobAd } from '../lib/types'
+import { isHttpUrl } from '../lib/url'
 
 // The same limits as the server (server/src/extract/schema.ts).
 const MIN_TEXT = 50
 const MAX_TEXT = 50_000
-
-function isHttpUrl(value: string): boolean {
-  if (!URL.canParse(value)) return false
-  const { protocol } = new URL(value)
-  return protocol === 'http:' || protocol === 'https:'
-}
 
 interface Props {
   /** Called with the saved ad after a successful extraction. Errors are shown in the form. */

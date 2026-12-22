@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import PostAddOutlinedIcon from '@mui/icons-material/PostAddOutlined'
@@ -6,6 +6,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { listJobAds } from '../lib/jobs'
 import type { JobAd } from '../lib/types'
 import type { AddedAdState } from './AddAdPage'
+import type { DeletedAdState } from './AdDetailPage'
 import AdCard from '../components/AdCard'
 
 export default function JobAdsPage() {
@@ -14,8 +15,16 @@ export default function JobAdsPage() {
   const [ads, setAds] = useState<JobAd[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Set by AddAdPage after a successful extraction.
-  const [added, setAdded] = useState((location.state as AddedAdState | null)?.added ?? null)
+  // Set by AddAdPage after a successful extraction, or by AdDetailPage after a delete.
+  const [notice, setNotice] = useState(() => {
+    const state = location.state as (AddedAdState & DeletedAdState) | null
+    if (state?.added) {
+      const { title, company } = state.added
+      return `Added: ${title ?? 'Untitled ad'}${company ? ` at ${company}` : ''}`
+    }
+    if (state?.deleted) return `Deleted: ${state.deleted.title ?? 'Untitled ad'}`
+    return null
+  })
 
   useEffect(() => {
     // Ignore the answer if the user leaves the page before it arrives.
@@ -29,8 +38,18 @@ export default function JobAdsPage() {
     }
   }, [])
 
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // Deleted from a card menu: remove it from the list at once, no reload needed.
+  const handleDeleted = (deleted: JobAd) => {
+    setAds((current) => current.filter((a) => a.id !== deleted.id))
+    setNotice(`Deleted: ${deleted.title ?? 'Untitled ad'}`)
+    // The card (and the ⋮ button focus would return to) is gone, so move keyboard focus to the heading.
+    requestAnimationFrame(() => headingRef.current?.focus())
+  }
+
   useEffect(() => {
-    // Clear the history state, so a page refresh does not show the "Added" message again.
+    // Clear the history state, so a page refresh does not show the message again.
     if (location.state) navigate(location.pathname, { replace: true, state: null })
   }, [location.state, location.pathname, navigate])
 
@@ -42,7 +61,7 @@ export default function JobAdsPage() {
         sx={{ alignItems: { sm: 'flex-end' }, justifyContent: 'space-between', mb: 4 }}
       >
         <Box>
-          <Typography variant="h4" component="h1">
+          <Typography variant="h4" component="h1" ref={headingRef} tabIndex={-1} sx={{ outline: 'none' }}>
             My job applications
           </Typography>
           {/* No count when loading failed: "0 ads" would wrongly suggest the ads are gone. */}
@@ -57,10 +76,9 @@ export default function JobAdsPage() {
         </Button>
       </Stack>
 
-      {added && (
-        <Alert severity="success" onClose={() => setAdded(null)} sx={{ mb: 3 }}>
-          Added: {added.title ?? 'Untitled ad'}
-          {added.company ? ` at ${added.company}` : ''}
+      {notice && (
+        <Alert severity="success" onClose={() => setNotice(null)} sx={{ mb: 3 }}>
+          {notice}
         </Alert>
       )}
 
@@ -115,7 +133,7 @@ export default function JobAdsPage() {
 
       <Stack spacing={2}>
         {ads.map((ad) => (
-          <AdCard key={ad.id} ad={ad} />
+          <AdCard key={ad.id} ad={ad} onDeleted={handleDeleted} />
         ))}
       </Stack>
     </>

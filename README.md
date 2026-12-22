@@ -112,6 +112,7 @@ Then open http://localhost:5173, sign in, and click **Add ad**.
 | Sign in | `/login` |
 | My job applications | `/ads` |
 | Add an ad | `/ads/new` |
+| Ad details | `/ads/:id` |
 
 ## Roadmap
 
@@ -120,7 +121,8 @@ Then open http://localhost:5173, sign in, and click **Add ad**.
 3. 🚧 Desktop UI
    - ✅ Add-ad form on its own page (`/ads/new`), link or pasted text
    - List of ads with status (done / failed)
-   - Ad detail view
+   - ✅ Ad detail view: key facts, skills, benefits, original text, link to the source
+   - ✅ Delete an ad
    - Filters: work mode, location, tech
 4. Application tracking: status and progress for every ad you applied to
 5. Flutter mobile app on the same backend
