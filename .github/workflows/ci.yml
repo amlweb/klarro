@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run lint
+      - run: npm test
 
   server:
     name: server
@@ -45,4 +46,7 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      # The build config (src/ only), then src/ and test/ together.
       - run: npx tsc --noEmit
+      - run: npm run typecheck
+      - run: npm test

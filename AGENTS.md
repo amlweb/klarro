@@ -68,15 +68,23 @@ web/                    React app
   src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id).
                         A page arranges parts: data and logic go in hooks/ and lib/, pieces of the
                         view in components/<page>/. Aim for files under about 150 lines.
+  src/**/*.test.ts      Vitest unit tests, next to the code they test (mostly src/lib/)
+  src/test/makeAd.ts    makeAd(): a complete JobAd for tests, with overrides
 server/
-  src/index.ts          Express app and routes
+  src/app.ts            Express app and routes (exported, so tests can call it)
+  src/index.ts          Starts the app on PORT
   src/auth.ts           requireUser middleware (checks the Bearer token)
   src/supabase.ts       supabaseForUser(token): acts as the user, so RLS applies
   src/extract/schema.ts     Zod schemas: extraction fields (sent to Claude) and request body
   src/extract/fetchPage.ts  Downloads a URL (SSRF guard, limits) and cleans HTML to text
   src/extract/claude.ts     The Claude call (structured outputs) and the system prompt
+  test/                 Vitest tests: schemas, SSRF guard (also on redirects), page download and
+                        HTML cleaning (fetch mocked), routes with Claude, login and Supabase mocked
+                        (no network, no keys needed)
+  tsconfig.test.json    Type-checks src/ and test/ together (`npm run typecheck`)
 supabase/migrations/    SQL schema. Every DB change gets a new migration file here.
-.github/workflows/ci.yml  CI on every PR to main: web build + lint, server type check
+.github/workflows/ci.yml  CI on every PR to main: web build + lint + tests; server type check (build config,
+                        then src + tests) + tests
 docs/                   Setup notes, e.g. social-login.md (Google sign-in)
 mobile/                 (later) Flutter app
 ```
@@ -93,8 +101,12 @@ Or from the root: `npm run install:all` once, then `npm run dev` starts web and 
 
 Checks before you finish a change:
 
-- `cd web && npm run build` (type check and build) and `npm run lint` (oxlint)
-- `cd server && npx tsc --noEmit`
+- `cd web && npm run build` (type check and build), `npm run lint` (oxlint) and `npm test` (Vitest)
+- `cd server && npx tsc --noEmit` (build config), `npm run typecheck` (src and tests) and `npm test` (Vitest)
+- Or `npm test` in the root folder runs the tests of both apps.
+
+Tests: add or update a test with every change to logic in `web/src/lib/` or to a server route.
+Tests never call Claude, Supabase or the network: mock them (see `server/test/reanalyze.test.ts`).
 
 CI (`.github/workflows/ci.yml`) runs the same checks on every pull request. The `main` branch is
 protected: changes go in through pull requests, and the `web` and `server` checks must pass.

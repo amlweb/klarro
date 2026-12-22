@@ -81,6 +81,9 @@ such as row-level security, input validation, CI and small pull requests.
   focus moves to a sensible place after a delete, and chip colours have a contrast of at least 7:1.
 - **Safe links.** Stored URLs are checked before they go into a link, so only `http` and `https`
   addresses can be opened.
+- **Tested.** About 75 Vitest tests for the logic and the API (search, salary parsing, the SSRF guard
+  including redirects to private addresses, the "Analyse again" route with Claude mocked), run by CI
+  on every pull request.
 - **Small, focused files.** A page only arranges parts. Loading data and state live in React hooks,
   and pure logic (search, reading salary amounts, formatting) lives in `lib/` without React, so it is
   easy to test. Labels and colours for statuses and work modes are defined once.
@@ -97,7 +100,7 @@ such as row-level security, input validation, CI and small pull requests.
 | `server/` | Node.js API (Express): page fetching and AI extraction |
 | `supabase/migrations/` | Database schema and security rules |
 | `docs/` | Setup notes, e.g. [Google sign-in](docs/social-login.md) |
-| `.github/workflows/` | CI: build, lint and type check on every pull request |
+| `.github/workflows/` | CI: build, lint, type check and tests on every pull request |
 | `mobile/` | Later: Flutter app |
 
 ## Run it locally
@@ -133,6 +136,17 @@ npm run dev           # starts web + server; Ctrl+C stops both
 ```
 
 Use `npm run dev:web` or `npm run dev:server` to start only one app.
+
+### Run the tests
+
+```bash
+npm test              # from the root: Vitest for web and server
+```
+
+The tests need no `.env` files and no network: Claude, Supabase and logins are mocked.
+They cover search and filters, salary parsing, the SSRF guard (also redirects to private addresses),
+page download limits, HTML cleaning, request validation and the "Analyse again" route. CI runs them
+on every pull request.
 
 Then open http://localhost:5173, sign in, and click **Add ad**.
 
