@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Box, Button, Skeleton, Stack, Tab, Tabs, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import PostAddOutlinedIcon from '@mui/icons-material/PostAddOutlined'
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { listJobAds } from '../lib/jobs'
-import type { JobAd } from '../lib/types'
+import { adLabel } from '../lib/format'
+import type { ApplicationStatus, JobAd } from '../lib/types'
 import type { AddedAdState } from './AddAdPage'
+import type { DeletedAdState } from './AdDetailPage'
 import AdCard from '../components/AdCard'
 
 export default function JobAdsPage() {
@@ -14,8 +16,15 @@ export default function JobAdsPage() {
   const [ads, setAds] = useState<JobAd[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Set by AddAdPage after a successful extraction.
-  const [added, setAdded] = useState((location.state as AddedAdState | null)?.added ?? null)
+  // Set by AddAdPage after a successful extraction, or by AdDetailPage after a delete.
+  const [notice, setNotice] = useState(() => {
+    const state = location.state as (AddedAdState & DeletedAdState) | null
+    if (state?.added) {
+      return `Added: ${adLabel(state.added)}`
+    }
+    if (state?.deleted) return `Deleted: ${state.deleted.label}`
+    return null
+  })
 
   useEffect(() => {
     // Ignore the answer if the user leaves the page before it arrives.
@@ -29,8 +38,38 @@ export default function JobAdsPage() {
     }
   }, [])
 
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // Which tab is open. Kept in the URL (?view=archived), so a refresh or Back keeps it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const view = searchParams.get('view') === 'archived' ? 'archived' : 'active'
+  const archivedCount = ads.filter((a) => a.application_status === 'archived').length
+  const activeCount = ads.length - archivedCount
+  const visibleAds = ads.filter((a) => (a.application_status === 'archived') === (view === 'archived'))
+
+  // The status changed in a card. If the ad moved to the other tab, say so and move focus,
+  // because its card (and the focused control in it) is no longer on this tab.
+  const handleStatusChange = (updated: JobAd, previous: ApplicationStatus) => {
+    setAds((current) => current.map((a) => (a.id === updated.id ? updated : a)))
+    const wasArchived = previous === 'archived'
+    const isArchived = updated.application_status === 'archived'
+    if (wasArchived !== isArchived) {
+      const name = adLabel(updated)
+      setNotice(isArchived ? `Archived: ${name}` : `Moved back to active: ${name}`)
+      requestAnimationFrame(() => headingRef.current?.focus())
+    }
+  }
+
+  // Deleted from a card menu: remove it from the list at once, no reload needed.
+  const handleDeleted = (deleted: JobAd) => {
+    setAds((current) => current.filter((a) => a.id !== deleted.id))
+    setNotice(`Deleted: ${adLabel(deleted)}`)
+    // The card (and the ⋮ button focus would return to) is gone, so move keyboard focus to the heading.
+    requestAnimationFrame(() => headingRef.current?.focus())
+  }
+
   useEffect(() => {
-    // Clear the history state, so a page refresh does not show the "Added" message again.
+    // Clear the history state, so a page refresh does not show the message again.
     if (location.state) navigate(location.pathname, { replace: true, state: null })
   }, [location.state, location.pathname, navigate])
 
@@ -42,29 +81,42 @@ export default function JobAdsPage() {
         sx={{ alignItems: { sm: 'flex-end' }, justifyContent: 'space-between', mb: 4 }}
       >
         <Box>
-          <Typography variant="h4" component="h1">
+          <Typography variant="h4" component="h1" ref={headingRef} tabIndex={-1} sx={{ outline: 'none' }}>
             My job applications
           </Typography>
-          {/* No count when loading failed: "0 ads" would wrongly suggest the ads are gone. */}
-          {!error && (
-            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-              {loading ? 'Loading your ads…' : `${ads.length} ${ads.length === 1 ? 'ad' : 'ads'} saved`}
-            </Typography>
-          )}
         </Box>
         <Button component={RouterLink} to="/ads/new" variant="contained" size="large" startIcon={<AddIcon />}>
           Add ad
         </Button>
       </Stack>
 
-      {added && (
-        <Alert severity="success" onClose={() => setAdded(null)} sx={{ mb: 3 }}>
-          Added: {added.title ?? 'Untitled ad'}
-          {added.company ? ` at ${added.company}` : ''}
+      {notice && (
+        <Alert severity="success" onClose={() => setNotice(null)} sx={{ mb: 3 }}>
+          {notice}
         </Alert>
       )}
 
       {error && <Alert severity="error">{error}</Alert>}
+
+      {!loading && !error && ads.length > 0 && (
+        <Tabs
+          value={view}
+          onChange={(_, v: 'active' | 'archived') => setSearchParams(v === 'archived' ? { view: v } : {})}
+          aria-label="Which ads to show"
+          sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
+        >
+          <Tab value="active" label={`Active (${activeCount})`} />
+          <Tab value="archived" label={`Archived (${archivedCount})`} />
+        </Tabs>
+      )}
+
+      {!loading && !error && ads.length > 0 && visibleAds.length === 0 && (
+        <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
+          {view === 'archived'
+            ? 'No archived ads. Archive an ad from its ⋮ menu to hide it from the active list.'
+            : 'No active applications. Add a new ad, or move one back from the archive.'}
+        </Typography>
+      )}
 
       {loading && (
         <Stack spacing={2} aria-hidden>
@@ -114,8 +166,8 @@ export default function JobAdsPage() {
       )}
 
       <Stack spacing={2}>
-        {ads.map((ad) => (
-          <AdCard key={ad.id} ad={ad} />
+        {visibleAds.map((ad) => (
+          <AdCard key={ad.id} ad={ad} onDeleted={handleDeleted} onStatusChange={handleStatusChange} />
         ))}
       </Stack>
     </>

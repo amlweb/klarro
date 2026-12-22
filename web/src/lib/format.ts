@@ -33,3 +33,12 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 export function formatDate(iso: string) {
   return date.format(new Date(iso))
 }
+
+/**
+ * A short name for an ad in labels, dialogs and messages: "Frontend Developer at Acme".
+ * Falls back to whatever is known, so it is never empty.
+ */
+export function adLabel(ad: Pick<JobAd, 'title' | 'company'> & { source_url?: string | null }) {
+  if (ad.title && ad.company) return `${ad.title} at ${ad.company}`
+  return ad.company ?? ad.title ?? ad.source_url ?? 'Untitled ad'
+}

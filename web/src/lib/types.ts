@@ -1,5 +1,6 @@
 export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown'
 export type ExtractionStatus = 'pending' | 'done' | 'failed'
+export type ApplicationStatus = 'new' | 'applied' | 'in_progress' | 'waiting' | 'rejected' | 'archived'
 
 export interface JobAd {
   id: string
@@ -20,6 +21,8 @@ export interface JobAd {
   benefits: string[]
   tech_requirements: string[]
   nice_to_have: string[]
+  application_status: ApplicationStatus
+  status_changed_at: string
   created_at: string
   updated_at: string
 }

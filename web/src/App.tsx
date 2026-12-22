@@ -5,6 +5,7 @@ import AppLayout from './components/AppLayout'
 import LoginPage from './pages/LoginPage'
 import JobAdsPage from './pages/JobAdsPage'
 import AddAdPage from './pages/AddAdPage'
+import AdDetailPage from './pages/AdDetailPage'
 
 /** Where a signed-out user wanted to go, so we can send them there after login. */
 interface FromState {
@@ -69,6 +70,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/ads" element={<JobAdsPage />} />
           <Route path="/ads/new" element={<AddAdPage />} />
+          <Route path="/ads/:id" element={<AdDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

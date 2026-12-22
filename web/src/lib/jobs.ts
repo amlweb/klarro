@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { JobAd } from './types'
+import type { ApplicationStatus, JobAd } from './types'
 
 /**
  * Data access for the job_ads table, straight from the browser.
@@ -15,4 +15,37 @@ export async function listJobAds(): Promise<JobAd[]> {
     .order('created_at', { ascending: false })
   if (error) throw new Error(error.message)
   return (data ?? []) as JobAd[]
+}
+
+/** One ad of the signed-in user, or null if it does not exist (or belongs to someone else). */
+export async function getJobAd(id: string): Promise<JobAd | null> {
+  const { data, error } = await supabase.from('job_ads').select('*').eq('id', id).maybeSingle()
+  // 22P02 = the id is not a valid UUID (e.g. a typo in the URL): treat it as "not found".
+  if (error?.code === '22P02') return null
+  if (error) throw new Error(error.message)
+  return data as JobAd | null
+}
+
+/**
+ * Deletes one ad of the signed-in user. Throws only on a database error.
+ * If no row matches (already deleted, e.g. in another tab), it counts as success:
+ * the ad is gone either way, so the UI can remove it.
+ */
+export async function deleteJobAd(id: string): Promise<void> {
+  const { error } = await supabase.from('job_ads').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+/** Sets the application status. The database updates status_changed_at. Returns the updated ad. */
+export async function updateApplicationStatus(id: string, status: ApplicationStatus): Promise<JobAd> {
+  const { data, error } = await supabase
+    .from('job_ads')
+    .update({ application_status: status })
+    .eq('id', id)
+    .select()
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  // No row: the ad was deleted (e.g. in another tab), or RLS hides it.
+  if (!data) throw new Error('This ad no longer exists. Refresh the page.')
+  return data as JobAd
 }
