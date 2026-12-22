@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Alert, Box, Skeleton, Stack, Typography } from '@mui/material'
-import { listApplicationEvents } from '../lib/jobs'
-import { applicationStatusStyle } from '../lib/applicationStatus'
-import { applicationStatusIcon } from '../lib/applicationStatusIcons'
-import { formatDateTime, formatDuration } from '../lib/format'
-import type { ApplicationEvent } from '../lib/types'
+import { listApplicationEvents } from '../../lib/jobs'
+import { applicationStatusStyle } from '../../lib/applicationStatus'
+import { applicationStatusIcon } from '../../lib/applicationStatusIcons'
+import { formatDateTime, formatDuration } from '../../lib/format'
+import type { ApplicationEvent } from '../../lib/types'
 
 interface Props {
   jobAdId: string

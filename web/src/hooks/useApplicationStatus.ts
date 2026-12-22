@@ -31,3 +31,6 @@ export function useApplicationStatus(
 
   return { busy, error, clearError: () => setError(null), setStatus }
 }
+
+/** What useApplicationStatus returns, for components that get it from their parent. */
+export type ApplicationStatusControl = ReturnType<typeof useApplicationStatus>

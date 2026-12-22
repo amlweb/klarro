@@ -1,3 +1,15 @@
+import type { JobAd } from './types'
+
+/** State passed to /ads after a successful extraction, to show an "Added" message there. */
+export interface AddedAdState {
+  added?: Pick<JobAd, 'id' | 'title' | 'company'>
+}
+
+/** State passed to /ads after a delete on the detail view, to show a "Deleted" message there. */
+export interface DeletedAdState {
+  deleted?: { label: string }
+}
+
 /**
  * Router state passed when opening an ad from the list, so the detail page can go back
  * to the same list: the same tab, search and status filter (they live in the query string).

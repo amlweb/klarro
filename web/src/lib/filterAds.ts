@@ -1,4 +1,5 @@
-import type { ApplicationStatus, JobAd, WorkMode } from './types'
+import type { ApplicationStatus, JobAd } from './types'
+import { workModeStyle } from './workMode'
 
 /** Search starts after this many characters, so 1–2 letters do not hide almost everything. */
 export const MIN_QUERY_LENGTH = 3
@@ -29,12 +30,10 @@ export function hasActiveFilters(f: AdFilters): boolean {
   return isSearching(f.query) || f.statuses.length > 0
 }
 
-/** Words for the work mode, so a search for "remote" or "on-site" finds those ads. */
-const workModeWords: Record<WorkMode, string> = {
-  remote: 'remote',
-  hybrid: 'hybrid',
-  onsite: 'on-site onsite',
-  unknown: '',
+/** Words for the work mode, so a search for "remote", "on-site" or "onsite" finds those ads. */
+function workModeWords(ad: JobAd): string | null {
+  if (!ad.work_mode || ad.work_mode === 'unknown') return null
+  return `${workModeStyle[ad.work_mode].label} ${ad.work_mode}`
 }
 
 /** The text the search looks in. */
@@ -44,7 +43,7 @@ function searchText(ad: JobAd): string {
       ad.company,
       ad.title,
       ad.location,
-      ad.work_mode ? workModeWords[ad.work_mode] : null,
+      workModeWords(ad),
       ...ad.contract_types,
       ...ad.tech_requirements,
       ...ad.nice_to_have,

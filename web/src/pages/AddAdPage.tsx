@@ -2,12 +2,8 @@ import { Button, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import AddAdForm from '../components/AddAdForm'
+import type { AddedAdState } from '../lib/listState'
 import type { JobAd } from '../lib/types'
-
-/** State passed to /ads after a successful extraction, to show a "Added" message there. */
-export interface AddedAdState {
-  added?: Pick<JobAd, 'id' | 'title' | 'company'>
-}
 
 export default function AddAdPage() {
   const navigate = useNavigate()

@@ -40,23 +40,34 @@ web/                    React app
   src/lib/types.ts      JobAd type (mirrors the job_ads table)
   src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd, updateApplicationStatus,
                         updateJobAdDetails).
-                        Pages import these, never query directly.
+                        Hooks and components import these; nothing else queries Supabase directly.
   src/lib/api.ts        Calls to our server (extractAd, reanalyzeAd), with the user's token
-  src/lib/format.ts     formatSalary, formatDate
+  src/lib/format.ts     formatDate, formatDateTime, formatDuration, adLabel
+  src/lib/salary.ts     SALARY_PERIODS, formatSalary, parseAmount (reads "15 000", "15,000", "37,50")
+  src/lib/workMode.ts   WORK_MODES and workModeStyle (labels + chip colours): the one place for work modes
+  src/lib/contractTypes.ts  CONTRACT_TYPE_SUGGESTIONS, uniqueItems
   src/lib/applicationStatus.ts  Status order, labels, descriptions and chip colours
   src/lib/applicationStatusIcons.tsx  An icon per status (shared by the chip and the timeline)
   src/lib/url.ts        isHttpUrl: check every stored URL with it before putting it into href
   src/lib/filterAds.ts  Search + status filter (pure functions, no React) and their URL params
-  src/lib/listState.ts  FromListState / listUrlFrom: the list URL passed to Details, for "Back to my ads"
-  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Archive, Analyse again, Delete),
-                        ReanalyzeAdDialog + ReanalyzeAdButton (detail view), WorkModeChip,
-                        StatusTimeline (status history on the detail view),
-                        EditOfferDialog (fix the extracted salary, work mode, contract and location),
-                        ApplicationStatusChip (click to change the status),
-                        DeleteAdDialog (confirmation), DeleteAdButton (detail view),
-                        AdFiltersBar (search box + status filter on the list)
+  src/lib/listState.ts  Router state between pages: FromListState / listUrlFrom (the list URL passed to
+                        Details, for "Back to my ads"), AddedAdState, DeletedAdState (messages on the list)
   src/hooks/            useApplicationStatus: the one way to change a status (shared busy guard)
-  src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id)
+                        useJobAds / useJobAd: load the list / one ad, and update it after a change
+                        useAdListFilters: tab, search and status filter, kept in the URL
+                        useListNotice: the message above the list, and focus to the heading
+  src/components/       Shared: AppLayout (top bar), Logo, AddAdForm, WorkModeChip,
+                        ApplicationStatusChip (click to change the status),
+                        DeleteAdDialog and ReanalyzeAdDialog (confirmations, used by the list and the detail view)
+    adList/             AdCard, AdCardMenu (⋮ menu: Details, Archive, Analyse again, Delete),
+                        AdFiltersBar (search box + status filter), AdListStates (loading and empty states)
+    adDetail/           AdDetailHeader, AdSections (descriptions, skills, benefits, original text),
+                        SideCard + Fact, ApplicationCard (status + StatusTimeline),
+                        OfferCard (facts, EditOfferDialog, ReanalyzeAdButton, DeleteAdButton),
+                        BackButton, AdDetailStates (loading, error, not found)
+  src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id).
+                        A page arranges parts: data and logic go in hooks/ and lib/, pieces of the
+                        view in components/<page>/. Aim for files under about 150 lines.
 server/
   src/index.ts          Express app and routes
   src/auth.ts           requireUser middleware (checks the Bearer token)
@@ -120,6 +131,9 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 4. **The browser only gets public values:** the Supabase URL and the publishable key.
 5. **UI:** use MUI components and the theme (`sx`, `theme.ts`) instead of custom CSS.
    Keep it accessible: labels on inputs, and keyboard-friendly controls. Patterns used in the app:
+   - Keep pages short: a page arranges parts. Put data loading and state in a hook (`src/hooks/`),
+     pure logic in `src/lib/` (no React, easy to test), and page pieces in `src/components/<page>/`.
+     Labels and colours for statuses and work modes come from `lib/`, never repeated in components.
    - Ad cards are not clickable as a whole. Actions live in the card's ⋮ menu (Details, Archive, Analyse again, Delete).
    - Destructive actions ask for confirmation in a dialog, with the focus starting on "Cancel".
    - When an element disappears (e.g. a deleted card), move the focus somewhere sensible, such as the page heading.

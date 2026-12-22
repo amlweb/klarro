@@ -1,37 +1,16 @@
-import { useState, type ReactNode } from 'react'
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Snackbar,
-  Alert,
-  Stack,
-  Typography,
-} from '@mui/material'
-import MoreVertIcon from '@mui/icons-material/MoreVert'
-import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
-import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
-import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined'
-import { Link as RouterLink, useLocation } from 'react-router'
-import type { FromListState } from '../lib/listState'
+import type { ReactNode } from 'react'
+import { Alert, Box, Card, CardContent, Chip, Snackbar, Stack, Typography } from '@mui/material'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty'
-import type { ApplicationStatus, JobAd } from '../lib/types'
-import WorkModeChip from './WorkModeChip'
-import ApplicationStatusChip from './ApplicationStatusChip'
-import { useApplicationStatus } from '../hooks/useApplicationStatus'
-import DeleteAdDialog from './DeleteAdDialog'
-import ReanalyzeAdDialog from './ReanalyzeAdDialog'
-import { adLabel, formatDate, formatSalary } from '../lib/format'
+import type { ApplicationStatus, JobAd } from '../../lib/types'
+import WorkModeChip from '../WorkModeChip'
+import ApplicationStatusChip from '../ApplicationStatusChip'
+import { useApplicationStatus } from '../../hooks/useApplicationStatus'
+import AdCardMenu from './AdCardMenu'
+import { formatDate } from '../../lib/format'
+import { formatSalary } from '../../lib/salary'
 
 /** How many tech skills to show before "+N". */
 const MAX_TECH = 6
@@ -60,17 +39,10 @@ interface Props {
 }
 
 export default function AdCard({ ad, onDeleted, onStatusChange, onReanalyzed }: Props) {
-  const location = useLocation()
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [reanalyzeOpen, setReanalyzeOpen] = useState(false)
   const status = useApplicationStatus(ad, onStatusChange)
-  const menuOpen = menuAnchor !== null
-  const menuId = `ad-menu-${ad.id}`
   // The company is the heading (it matters most when comparing offers); the job title is the subtitle.
   const heading = ad.company ?? ad.title ?? ad.source_url ?? 'Untitled ad'
   const subtitle = ad.company ? ad.title : null
-  const label = adLabel(ad)
 
   const salary = formatSalary(ad)
   const failed = ad.extraction_status === 'failed'
@@ -96,79 +68,14 @@ export default function AdCard({ ad, onDeleted, onStatusChange, onReanalyzed }: 
           <Box sx={{ flexShrink: 0, pt: 0.25 }}>
             <ApplicationStatusChip ad={ad} onSelect={status.setStatus} busy={status.busy} />
           </Box>
-          <IconButton
-            size="small"
-            aria-label={`Actions for ${label}`}
-            aria-haspopup="menu"
-            aria-controls={menuOpen ? menuId : undefined}
-            aria-expanded={menuOpen || undefined}
-            onClick={(e) => setMenuAnchor(e.currentTarget)}
-            sx={{ mt: -0.5, mr: -1 }}
-          >
-            <MoreVertIcon fontSize="small" />
-          </IconButton>
+          <AdCardMenu
+            ad={ad}
+            statusBusy={status.busy}
+            onArchive={() => status.setStatus('archived')}
+            onDeleted={() => onDeleted(ad)}
+            onReanalyzed={onReanalyzed}
+          />
         </Stack>
-
-        <Menu
-          id={menuId}
-          anchorEl={menuAnchor}
-          open={menuOpen}
-          onClose={() => setMenuAnchor(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        >
-          <MenuItem
-            component={RouterLink}
-            to={`/ads/${ad.id}`}
-            // Remember the list (tab, search, filter), so "Back to my ads" returns to it.
-            state={{ listUrl: location.pathname + location.search } satisfies FromListState}
-          >
-            <ListItemIcon>
-              <ArticleOutlinedIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>Details</ListItemText>
-          </MenuItem>
-          {ad.application_status !== 'archived' && (
-            <MenuItem
-              disabled={status.busy}
-              onClick={() => {
-                setMenuAnchor(null)
-                status.setStatus('archived')
-              }}
-            >
-              <ListItemIcon>
-                <ArchiveOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Archive</ListItemText>
-            </MenuItem>
-          )}
-          {/* Needs the saved text or the link; an ad always has one of them. */}
-          {(ad.raw_text || ad.source_url) && (
-            <MenuItem
-              onClick={() => {
-                setMenuAnchor(null)
-                setReanalyzeOpen(true)
-              }}
-            >
-              <ListItemIcon>
-                <AutorenewOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Analyse again</ListItemText>
-            </MenuItem>
-          )}
-          <MenuItem
-            onClick={() => {
-              setMenuAnchor(null)
-              setConfirmOpen(true)
-            }}
-            sx={{ color: 'error.main' }}
-          >
-            <ListItemIcon sx={{ color: 'inherit' }}>
-              <DeleteOutlineIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>Delete</ListItemText>
-          </MenuItem>
-        </Menu>
 
         {failed && (
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'error.main', mt: 1 }}>
@@ -238,24 +145,6 @@ export default function AdCard({ ad, onDeleted, onStatusChange, onReanalyzed }: 
         </Typography>
       </CardContent>
 
-      <DeleteAdDialog
-        ad={ad}
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        onDeleted={() => {
-          setConfirmOpen(false)
-          onDeleted(ad)
-        }}
-      />
-      <ReanalyzeAdDialog
-        ad={ad}
-        open={reanalyzeOpen}
-        onClose={() => setReanalyzeOpen(false)}
-        onDone={(updated) => {
-          setReanalyzeOpen(false)
-          onReanalyzed(updated)
-        }}
-      />
       <Snackbar open={status.error !== null} autoHideDuration={6000} onClose={status.clearError}>
         <Alert severity="error" onClose={status.clearError}>
           {status.error}
