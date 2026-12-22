@@ -19,13 +19,13 @@ export default function AddAdPage() {
 
   return (
     <>
-      <Button component={RouterLink} to="/ads" startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
+      <Button component={RouterLink} to="/ads" color="inherit" startIcon={<ArrowBackIcon />} sx={{ mb: 2, ml: -1, color: 'text.secondary' }}>
         Back to my ads
       </Button>
       <Typography variant="h4" component="h1" gutterBottom>
         Add a job ad
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
+      <Typography color="text.secondary" sx={{ mb: 4, maxWidth: 560 }}>
         Paste a link to the ad or its full text. Klarro reads it and saves the key facts.
       </Typography>
       <AddAdForm onAdded={handleAdded} />
