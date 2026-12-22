@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import PostAddOutlinedIcon from '@mui/icons-material/PostAddOutlined'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router'
 import { listJobAds } from '../lib/jobs'
 import type { JobAd } from '../lib/types'
 import type { AddedAdState } from './AddAdPage'
-
-const workModeLabel: Record<string, string> = {
-  remote: 'Remote',
-  hybrid: 'Hybrid',
-  onsite: 'On-site',
-  unknown: 'Unknown',
-}
+import AdCard from '../components/AdCard'
 
 export default function JobAdsPage() {
   const location = useLocation()
@@ -41,11 +36,23 @@ export default function JobAdsPage() {
 
   return (
     <>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Typography variant="h4" component="h1">
-          My job applications
-        </Typography>
-        <Button component={RouterLink} to="/ads/new" variant="contained" startIcon={<AddIcon />}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{ alignItems: { sm: 'flex-end' }, justifyContent: 'space-between', mb: 4 }}
+      >
+        <Box>
+          <Typography variant="h4" component="h1">
+            My job applications
+          </Typography>
+          {/* No count when loading failed: "0 ads" would wrongly suggest the ads are gone. */}
+          {!error && (
+            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+              {loading ? 'Loading your ads…' : `${ads.length} ${ads.length === 1 ? 'ad' : 'ads'} saved`}
+            </Typography>
+          )}
+        </Box>
+        <Button component={RouterLink} to="/ads/new" variant="contained" size="large" startIcon={<AddIcon />}>
           Add ad
         </Button>
       </Stack>
@@ -57,39 +64,58 @@ export default function JobAdsPage() {
         </Alert>
       )}
 
-      {loading && <CircularProgress />}
       {error && <Alert severity="error">{error}</Alert>}
 
+      {loading && (
+        <Stack spacing={2} aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} variant="rounded" height={132} sx={{ borderRadius: 3 }} />
+          ))}
+        </Stack>
+      )}
+
       {!loading && !error && ads.length === 0 && (
-        <Box sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
-          <Typography>No job ads yet.</Typography>
-          <Typography variant="body2">Click "Add ad" and paste a link or the text of an ad.</Typography>
+        <Box
+          sx={{
+            py: 8,
+            px: 3,
+            textAlign: 'center',
+            border: '1px dashed',
+            borderColor: 'divider',
+            borderRadius: 3,
+          }}
+        >
+          <Box
+            aria-hidden
+            sx={{
+              width: 56,
+              height: 56,
+              mx: 'auto',
+              mb: 2,
+              borderRadius: '50%',
+              display: 'grid',
+              placeItems: 'center',
+              bgcolor: 'primary.light',
+              color: 'primary.main',
+            }}
+          >
+            <PostAddOutlinedIcon />
+          </Box>
+          <Typography variant="h6" component="h2">
+            No job ads yet
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5, mb: 3, maxWidth: 420, mx: 'auto' }}>
+            Paste a link or the text of a job ad, and Klarro will pull out the key facts for you.
+          </Typography>
+          <Button component={RouterLink} to="/ads/new" variant="contained" startIcon={<AddIcon />}>
+            Add your first ad
+          </Button>
         </Box>
       )}
 
       <Stack spacing={2}>
         {ads.map((ad) => (
-          <Card key={ad.id} variant="outlined">
-            <CardContent>
-              <Typography variant="h6" component="h2">
-                {ad.title ?? ad.source_url ?? 'Untitled ad'}
-              </Typography>
-              <Typography color="text.secondary" gutterBottom>
-                {[ad.company, ad.location].filter(Boolean).join(' · ')}
-              </Typography>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                {ad.extraction_status === 'failed' && <Chip size="small" color="error" label="Extraction failed" />}
-                {ad.extraction_status === 'pending' && <Chip size="small" label="Processing…" />}
-                {ad.work_mode && <Chip size="small" color="primary" label={workModeLabel[ad.work_mode]} />}
-                {ad.contract_types.map((c) => (
-                  <Chip key={c} size="small" variant="outlined" label={c} />
-                ))}
-                {ad.tech_requirements.map((t) => (
-                  <Chip key={t} size="small" label={t} />
-                ))}
-              </Stack>
-            </CardContent>
-          </Card>
+          <AdCard key={ad.id} ad={ad} />
         ))}
       </Stack>
     </>

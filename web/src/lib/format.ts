@@ -1,0 +1,35 @@
+import type { JobAd } from './types'
+
+const periodLabel: Record<string, string> = {
+  hour: 'hour',
+  day: 'day',
+  month: 'month',
+  year: 'year',
+}
+
+// Up to 2 decimals, for hourly or daily rates like 37.50.
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+
+/** "15,000 – 20,000 PLN / month", "From 15,000 PLN", or null when the ad has no salary. */
+export function formatSalary(ad: Pick<JobAd, 'salary_min' | 'salary_max' | 'salary_currency' | 'salary_period'>) {
+  const { salary_currency: currency, salary_period: period } = ad
+  // The AI may swap the range, so sort it: "20,000 – 15,000" becomes "15,000 – 20,000".
+  let [min, max] = [ad.salary_min, ad.salary_max]
+  if (min != null && max != null && min > max) [min, max] = [max, min]
+  if (min == null && max == null) return null
+
+  let amount: string
+  if (min != null && max != null) amount = min === max ? number.format(min) : `${number.format(min)} – ${number.format(max)}`
+  else if (min != null) amount = `From ${number.format(min)}`
+  else amount = `Up to ${number.format(max!)}`
+
+  const parts = [amount, currency].filter(Boolean).join(' ')
+  return period && periodLabel[period] ? `${parts} / ${periodLabel[period]}` : parts
+}
+
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** "22 Dec 2026" */
+export function formatDate(iso: string) {
+  return date.format(new Date(iso))
+}
