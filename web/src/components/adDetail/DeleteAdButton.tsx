@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@mui/material'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
-import type { JobAd } from '../lib/types'
-import DeleteAdDialog from './DeleteAdDialog'
+import type { JobAd } from '../../lib/types'
+import DeleteAdDialog from '../DeleteAdDialog'
 
 interface Props {
   ad: Pick<JobAd, 'id' | 'title' | 'company'>

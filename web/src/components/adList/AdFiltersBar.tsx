@@ -3,9 +3,9 @@ import { Box, Button, Checkbox, IconButton, InputAdornment, ListItemText, MenuIt
 import SearchIcon from '@mui/icons-material/Search'
 import CloseIcon from '@mui/icons-material/Close'
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined'
-import { MIN_QUERY_LENGTH } from '../lib/filterAds'
-import { applicationStatusStyle } from '../lib/applicationStatus'
-import type { ApplicationStatus } from '../lib/types'
+import { MIN_QUERY_LENGTH } from '../../lib/filterAds'
+import { applicationStatusStyle } from '../../lib/applicationStatus'
+import type { ApplicationStatus } from '../../lib/types'
 
 interface Props {
   /** The text in the search box (may be shorter than MIN_QUERY_LENGTH). */

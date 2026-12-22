@@ -12,51 +12,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { updateJobAdDetails } from '../lib/jobs'
-import type { JobAd, WorkMode } from '../lib/types'
-
-const WORK_MODES: { value: WorkMode; label: string }[] = [
-  { value: 'remote', label: 'Remote' },
-  { value: 'hybrid', label: 'Hybrid' },
-  { value: 'onsite', label: 'On-site' },
-  { value: 'unknown', label: 'Not mentioned' },
-]
-
-const PERIODS = [
-  { value: 'hour', label: 'per hour' },
-  { value: 'day', label: 'per day' },
-  { value: 'month', label: 'per month' },
-  { value: 'year', label: 'per year' },
-]
-
-/** The same short forms the extraction uses; the user can also type their own. */
-const CONTRACT_SUGGESTIONS = ['UoP', 'B2B', 'UZ', 'UoD']
-
-/**
- * '' means "no value". Returns undefined when the text is not a valid amount.
- * "15 000", "15,000" and "15.000" are thousands (the app itself shows "15,000"); "37,50" and "37.5" are decimals.
- */
-function parseAmount(text: string): number | null | undefined {
-  let clean = text.replace(/\s/g, '')
-  if (clean === '') return null
-  clean = /^\d{1,3}([.,]\d{3})+$/.test(clean) ? clean.replace(/[.,]/g, '') : clean.replace(',', '.')
-  const value = Number(clean)
-  return Number.isFinite(value) && value >= 0 ? value : undefined
-}
-
-/** Trims the items and drops empty ones and repeats (ignoring case). */
-function uniqueItems(items: string[]) {
-  const seen = new Set<string>()
-  const result: string[] = []
-  for (const raw of items) {
-    const item = raw.trim()
-    if (item && !seen.has(item.toLowerCase())) {
-      seen.add(item.toLowerCase())
-      result.push(item)
-    }
-  }
-  return result
-}
+import { updateJobAdDetails } from '../../lib/jobs'
+import type { JobAd, WorkMode } from '../../lib/types'
+import { WORK_MODES, workModeStyle } from '../../lib/workMode'
+import { SALARY_PERIODS, parseAmount } from '../../lib/salary'
+import { CONTRACT_TYPE_SUGGESTIONS, uniqueItems } from '../../lib/contractTypes'
 
 interface Props {
   ad: JobAd
@@ -164,9 +124,9 @@ export default function EditOfferDialog({ ad, onClose, onSaved }: Props) {
                 <MenuItem value="">
                   <em>Not set</em>
                 </MenuItem>
-                {PERIODS.map((p) => (
-                  <MenuItem key={p.value} value={p.value}>
-                    {p.label}
+                {SALARY_PERIODS.map((p) => (
+                  <MenuItem key={p} value={p}>
+                    per {p}
                   </MenuItem>
                 ))}
               </TextField>
@@ -183,8 +143,8 @@ export default function EditOfferDialog({ ad, onClose, onSaved }: Props) {
             onChange={(e) => setWorkMode(e.target.value as WorkMode)}
           >
             {WORK_MODES.map((m) => (
-              <MenuItem key={m.value} value={m.value}>
-                {m.label}
+              <MenuItem key={m} value={m}>
+                {workModeStyle[m].label}
               </MenuItem>
             ))}
           </TextField>
@@ -192,7 +152,7 @@ export default function EditOfferDialog({ ad, onClose, onSaved }: Props) {
           <Autocomplete
             multiple
             freeSolo
-            options={CONTRACT_SUGGESTIONS}
+            options={CONTRACT_TYPE_SUGGESTIONS}
             value={contracts}
             onChange={(_, value) => setContracts(uniqueItems(value))}
             inputValue={contractInput}

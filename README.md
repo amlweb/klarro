@@ -81,12 +81,19 @@ such as row-level security, input validation, CI and small pull requests.
   focus moves to a sensible place after a delete, and chip colours have a contrast of at least 7:1.
 - **Safe links.** Stored URLs are checked before they go into a link, so only `http` and `https`
   addresses can be opened.
+- **Small, focused files.** A page only arranges parts. Loading data and state live in React hooks,
+  and pure logic (search, reading salary amounts, formatting) lives in `lib/` without React, so it is
+  easy to test. Labels and colours for statuses and work modes are defined once.
 
 ## Project structure
 
 | Folder | What it is |
 |---|---|
 | `web/` | Desktop web app: React + Vite + Material UI + TypeScript |
+| `web/src/pages/` | One file per screen; each one only arranges parts |
+| `web/src/components/` | Shared pieces, plus `adList/` and `adDetail/` for the parts of each screen |
+| `web/src/hooks/` | Data loading and state: the ad list, one ad, filters in the URL, status changes |
+| `web/src/lib/` | Pure logic and data access: search, salary, formatting, Supabase queries, server calls |
 | `server/` | Node.js API (Express): page fetching and AI extraction |
 | `supabase/migrations/` | Database schema and security rules |
 | `docs/` | Setup notes, e.g. [Google sign-in](docs/social-login.md) |

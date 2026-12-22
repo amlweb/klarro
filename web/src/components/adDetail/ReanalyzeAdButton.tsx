@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@mui/material'
 import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined'
-import type { JobAd } from '../lib/types'
-import ReanalyzeAdDialog from './ReanalyzeAdDialog'
+import type { JobAd } from '../../lib/types'
+import ReanalyzeAdDialog from '../ReanalyzeAdDialog'
 
 interface Props {
   ad: Pick<JobAd, 'id' | 'title' | 'company'>
