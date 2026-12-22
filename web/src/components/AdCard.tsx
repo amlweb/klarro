@@ -18,7 +18,8 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
-import { Link as RouterLink } from 'react-router'
+import { Link as RouterLink, useLocation } from 'react-router'
+import type { FromListState } from '../lib/listState'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined'
@@ -55,6 +56,7 @@ interface Props {
 }
 
 export default function AdCard({ ad, onDeleted, onStatusChange }: Props) {
+  const location = useLocation()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const status = useApplicationStatus(ad, onStatusChange)
@@ -110,7 +112,12 @@ export default function AdCard({ ad, onDeleted, onStatusChange }: Props) {
           anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
           transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
-          <MenuItem component={RouterLink} to={`/ads/${ad.id}`}>
+          <MenuItem
+            component={RouterLink}
+            to={`/ads/${ad.id}`}
+            // Remember the list (tab, search, filter), so "Back to my ads" returns to it.
+            state={{ listUrl: location.pathname + location.search } satisfies FromListState}
+          >
             <ListItemIcon>
               <ArticleOutlinedIcon fontSize="small" />
             </ListItemIcon>

@@ -9,6 +9,16 @@ import type { ApplicationStatus, JobAd } from '../lib/types'
 import type { AddedAdState } from './AddAdPage'
 import type { DeletedAdState } from './AdDetailPage'
 import AdCard from '../components/AdCard'
+import AdFiltersBar from '../components/AdFiltersBar'
+import {
+  EMPTY_FILTERS,
+  filterAds,
+  filtersFromParams,
+  filtersToParams,
+  hasActiveFilters,
+  type AdFilters,
+} from '../lib/filterAds'
+import { APPLICATION_STATUSES, applicationStatusStyle } from '../lib/applicationStatus'
 
 export default function JobAdsPage() {
   const location = useLocation()
@@ -45,7 +55,49 @@ export default function JobAdsPage() {
   const view = searchParams.get('view') === 'archived' ? 'archived' : 'active'
   const archivedCount = ads.filter((a) => a.application_status === 'archived').length
   const activeCount = ads.length - archivedCount
-  const visibleAds = ads.filter((a) => (a.application_status === 'archived') === (view === 'archived'))
+  const tabAds = ads.filter((a) => (a.application_status === 'archived') === (view === 'archived'))
+
+  // Search and filters. They live in the URL, so they survive going to Details and back.
+  // The search text also has its own state, so typing stays smooth; the URL is updated on every key.
+  const urlFilters = filtersFromParams(searchParams)
+  const [query, setQuery] = useState(urlFilters.query)
+  // If the URL changes from outside (the logo link, Back/Forward), follow it.
+  // This is React's "adjust state while rendering" pattern, so no effect is needed.
+  const [lastUrlQuery, setLastUrlQuery] = useState(urlFilters.query)
+  if (urlFilters.query !== lastUrlQuery) {
+    setLastUrlQuery(urlFilters.query)
+    setQuery(urlFilters.query)
+  }
+  // The status filter applies on the Active tab only, and only to statuses offered there
+  // (a URL like ?status=archived would otherwise hide everything with no way to untick it).
+  const statusOptions: ApplicationStatus[] = view === 'archived' ? [] : APPLICATION_STATUSES.filter((s) => s !== 'archived')
+  const filters: AdFilters = {
+    ...urlFilters,
+    query,
+    statuses: urlFilters.statuses.filter((s) => statusOptions.includes(s)),
+  }
+  const visibleAds = filterAds(tabAds, filters)
+  const filtering = hasActiveFilters(filters)
+
+  const writeFilters = (next: AdFilters) => setSearchParams(filtersToParams(searchParams, next), { replace: true })
+  const handleQueryChange = (value: string) => {
+    setQuery(value)
+    setLastUrlQuery(value)
+    writeFilters({ ...filters, query: value })
+  }
+  const clearFilters = () => {
+    setQuery('')
+    setLastUrlQuery('')
+    writeFilters(EMPTY_FILTERS)
+  }
+  const changeTab = (next: 'active' | 'archived') => {
+    const params = new URLSearchParams(searchParams)
+    if (next === 'archived') params.set('view', 'archived')
+    else params.delete('view')
+    // Status filters belong to the Active tab; drop them when switching.
+    params.delete('status')
+    setSearchParams(params)
+  }
 
   // The status changed in a card. If the ad moved to the other tab, say so and move focus,
   // because its card (and the focused control in it) is no longer on this tab.
@@ -53,9 +105,14 @@ export default function JobAdsPage() {
     setAds((current) => current.map((a) => (a.id === updated.id ? updated : a)))
     const wasArchived = previous === 'archived'
     const isArchived = updated.application_status === 'archived'
+    const name = adLabel(updated)
     if (wasArchived !== isArchived) {
-      const name = adLabel(updated)
       setNotice(isArchived ? `Archived: ${name}` : `Moved back to active: ${name}`)
+      requestAnimationFrame(() => headingRef.current?.focus())
+    } else if (filterAds([updated], filters).length === 0) {
+      // Same tab, but the new status no longer matches the status filter: the card disappears.
+      const label = applicationStatusStyle[updated.application_status].label
+      setNotice(`Status changed to ${label}: ${name}. It is hidden by the status filter.`)
       requestAnimationFrame(() => headingRef.current?.focus())
     }
   }
@@ -70,8 +127,9 @@ export default function JobAdsPage() {
 
   useEffect(() => {
     // Clear the history state, so a page refresh does not show the message again.
-    if (location.state) navigate(location.pathname, { replace: true, state: null })
-  }, [location.state, location.pathname, navigate])
+    // Keep the query string: it holds the tab and the filters.
+    if (location.state) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [location.state, location.pathname, location.search, navigate])
 
   return (
     <>
@@ -101,7 +159,7 @@ export default function JobAdsPage() {
       {!loading && !error && ads.length > 0 && (
         <Tabs
           value={view}
-          onChange={(_, v: 'active' | 'archived') => setSearchParams(v === 'archived' ? { view: v } : {})}
+          onChange={(_, v: 'active' | 'archived') => changeTab(v)}
           aria-label="Which ads to show"
           sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
         >
@@ -110,7 +168,35 @@ export default function JobAdsPage() {
         </Tabs>
       )}
 
-      {!loading && !error && ads.length > 0 && visibleAds.length === 0 && (
+      {!loading && !error && tabAds.length > 0 && (
+        <AdFiltersBar
+          query={query}
+          onQueryChange={handleQueryChange}
+          statuses={filters.statuses}
+          onStatusesChange={(statuses) => writeFilters({ ...filters, statuses })}
+          statusOptions={statusOptions}
+          onClear={clearFilters}
+          canClear={filtering || query !== ''}
+        />
+      )}
+
+      {/* Announced by screen readers after every change, so the user hears how many ads match. */}
+      {!loading && !error && tabAds.length > 0 && (
+        <Typography variant="body2" color="text.secondary" role="status" sx={{ mb: 2 }}>
+          {filtering ? `Showing ${visibleAds.length} of ${tabAds.length}` : ''}
+        </Typography>
+      )}
+
+      {!loading && !error && tabAds.length > 0 && visibleAds.length === 0 && (
+        <Box sx={{ py: 6, textAlign: 'center' }}>
+          <Typography color="text.secondary">No ads match your search and filters.</Typography>
+          <Button onClick={clearFilters} sx={{ mt: 1 }}>
+            Clear filters
+          </Button>
+        </Box>
+      )}
+
+      {!loading && !error && ads.length > 0 && tabAds.length === 0 && (
         <Typography color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
           {view === 'archived'
             ? 'No archived ads. Archive an ad from its ⋮ menu to hide it from the active list.'

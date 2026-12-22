@@ -43,9 +43,12 @@ web/                    React app
   src/lib/format.ts     formatSalary, formatDate
   src/lib/applicationStatus.ts  Status order, labels, descriptions and chip colours
   src/lib/url.ts        isHttpUrl: check every stored URL with it before putting it into href
+  src/lib/filterAds.ts  Search + status filter (pure functions, no React) and their URL params
+  src/lib/listState.ts  FromListState / listUrlFrom: the list URL passed to Details, for "Back to my ads"
   src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Archive, Delete), WorkModeChip,
                         ApplicationStatusChip (click to change the status),
-                        DeleteAdDialog (confirmation), DeleteAdButton (detail view)
+                        DeleteAdDialog (confirmation), DeleteAdButton (detail view),
+                        AdFiltersBar (search box + status filter on the list)
   src/hooks/            useApplicationStatus: the one way to change a status (shared busy guard)
   src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new), AdDetailPage (/ads/:id)
 server/
@@ -120,14 +123,25 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 1. ✅ Foundations: web app with login, server, `job_ads` table with RLS
 2. ✅ Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
    for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`
-3. 🚧 Desktop UI
+3. ✅ Desktop UI
    - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`, `/ads/:id`
    - ✅ Add-ad form on its own page: link or pasted text, both on one view (no tabs)
    - ✅ Ad list; Active / Archived tabs (`/ads?view=archived`)
    - ✅ Ad detail view (`/ads/:id`): key facts, skills, benefits, original text, link to the source
    - ✅ Archive an ad from the card's ⋮ menu; delete it for good from the ⋮ menu or the detail view,
      after a confirmation dialog
-   - Filters on the list: work mode, location, tech
+   - ✅ Search and a status filter on the list, done in the browser (`lib/filterAds.ts`):
+     - search starts at 3 characters and updates on every key; it looks in company, title, location,
+       work mode, seniority, contract types and skills, ignoring case and accents ("krakow" finds "Kraków")
+     - status filter: any of the chosen statuses, Active tab only
+     - kept in the URL: `q` and `status` (repeat the key for several statuses), next to `view`.
+       Code that changes the URL must keep the other keys. The search box follows the URL when it
+       changes from outside (logo link, Back/Forward).
+     - Details links pass the list URL in router state (`FromListState`); "Back to my ads" and the
+       redirect after a delete use `listUrlFrom()` to return to the same tab, search and filter.
+     - When a status change hides a card (other tab, or the status filter), show a notice and move
+       focus to the heading.
+     - Work mode, location and tech filters were tried and left out on purpose; add them only if needed.
 4. 🚧 Application tracking
    - ✅ Application status per ad: New, Applied, In progress, Waiting for response, Rejected, Archived.
      Change it from the chip on the card or on the detail view.

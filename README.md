@@ -36,7 +36,11 @@ such as row-level security, input validation, CI and small pull requests.
    failed, the ad is still in the list, marked as failed.
 7. The user tracks each application by clicking its **status** chip: New → Applied → In progress →
    Waiting for response → Rejected, or Archived to hide it from the main list.
-8. From each ad's **⋮** menu, the user opens **Details** (all extracted facts, the original text and
+8. The user finds ads with the **search box** (results update while typing, from 3 characters, and
+   ignore Polish accents; it covers company, job title, location, work mode and skills) and can
+   **filter** by application status. The search and filter stay in the address, so coming back from
+   an ad's details returns to the same list.
+9. From each ad's **⋮** menu, the user opens **Details** (all extracted facts, the original text and
    a link to the source), **archives** the ad, or **deletes** it for good after a confirmation.
 
 ## Tech stack
@@ -126,12 +130,12 @@ Then open http://localhost:5173, sign in, and click **Add ad**.
 
 1. ✅ Foundations: repo, Supabase project, login, `job_ads` table
 2. ✅ Extraction with Claude (`POST /api/ads/extract`)
-3. 🚧 Desktop UI
+3. ✅ Desktop UI
    - ✅ Add-ad form on its own page (`/ads/new`), link or pasted text
    - ✅ List of ads, with Active and Archived tabs
    - ✅ Ad detail view: key facts, skills, benefits, original text, link to the source
    - ✅ Archive or delete an ad
-   - Filters: work mode, location, tech
+   - ✅ Search (live, from 3 characters) and a status filter
 4. 🚧 Application tracking
    - ✅ Application status per ad (New, Applied, In progress, Waiting for response, Rejected, Archived)
    - Timeline of status changes
