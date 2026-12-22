@@ -7,12 +7,13 @@ This file describes the project for AI coding agents (Claude Code, Codex, Cursor
 
 A job-search helper. A user pastes a job ad (text or a link) and Klarro extracts structured data:
 title, company, location, work mode (remote / hybrid / on-site), contract types (e.g. UoP, B2B),
-seniority, salary, benefits, required and nice-to-have technical skills.
+seniority, salary, benefits, required and nice-to-have technical skills, and short descriptions
+of the role and of the hiring company (Claude's summary of what the ad says).
 Ads are saved per user so they can be listed, filtered and compared.
 It is multi-user and starts as a desktop web app. A mobile app comes later.
 
 The owner built it during a personal job search, to organise the ads the owner applied to and to track
-the status and progress of each application (application status works; a timeline of changes is planned).
+the status and progress of each application (a status per ad, and a timeline of its changes).
 It is also a **portfolio project shown to recruiters**, so code quality, clear commits and
 an accurate `README.md` matter. The README describes only features that already work.
 
@@ -37,15 +38,20 @@ web/                    React app
   src/auth/             AuthProvider and useAuth() (Supabase session)
   src/lib/supabase.ts   Browser Supabase client
   src/lib/types.ts      JobAd type (mirrors the job_ads table)
-  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd, updateApplicationStatus).
+  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds, getJobAd, deleteJobAd, updateApplicationStatus,
+                        updateJobAdDetails).
                         Pages import these, never query directly.
-  src/lib/api.ts        Calls to our server (extractAd), with the user's token
+  src/lib/api.ts        Calls to our server (extractAd, reanalyzeAd), with the user's token
   src/lib/format.ts     formatSalary, formatDate
   src/lib/applicationStatus.ts  Status order, labels, descriptions and chip colours
+  src/lib/applicationStatusIcons.tsx  An icon per status (shared by the chip and the timeline)
   src/lib/url.ts        isHttpUrl: check every stored URL with it before putting it into href
   src/lib/filterAds.ts  Search + status filter (pure functions, no React) and their URL params
   src/lib/listState.ts  FromListState / listUrlFrom: the list URL passed to Details, for "Back to my ads"
-  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Archive, Delete), WorkModeChip,
+  src/components/       AppLayout (top bar), Logo, AddAdForm, AdCard (⋮ menu: Details, Archive, Analyse again, Delete),
+                        ReanalyzeAdDialog + ReanalyzeAdButton (detail view), WorkModeChip,
+                        StatusTimeline (status history on the detail view),
+                        EditOfferDialog (fix the extracted salary, work mode, contract and location),
                         ApplicationStatusChip (click to change the status),
                         DeleteAdDialog (confirmation), DeleteAdButton (detail view),
                         AdFiltersBar (search box + status filter on the list)
@@ -86,11 +92,19 @@ protected: changes go in through pull requests, and the `web` and `server` check
 
 The `public.job_ads` table has one row per ad, owned by `user_id` (defaults to `auth.uid()`).
 Arrays: `contract_types`, `benefits`, `tech_requirements`, `nice_to_have`.
+`job_description` and `company_description` are Claude's short summaries, from the ad only
+(null when the ad says nothing, and for ads added before these columns existed).
 `work_mode` is one of `remote | hybrid | onsite | unknown`.
 `extraction_status` is one of `pending | done | failed` (did the AI extraction work).
 `application_status` is one of `new | applied | in_progress | waiting | rejected | archived`
 (where the user is with the application; default `new`). A trigger sets `status_changed_at`
 whenever it changes. `archived` ads are shown on the Archived tab, not in the main list.
+
+The `public.application_events` table is the status history: one row per change
+(`job_ad_id`, `from_status` (null = ad created), `to_status`, `created_at`). Triggers on `job_ads`
+write it (a `security definer` function), on insert and on every status change. Users can only
+**read** their own rows: there are no insert/update/delete policies, so the history cannot be
+edited from the app. Rows are deleted together with their ad (`on delete cascade`).
 When you change the schema, update the migration, `web/src/lib/types.ts` and the extraction schema together.
 
 ## Rules
@@ -106,7 +120,7 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 4. **The browser only gets public values:** the Supabase URL and the publishable key.
 5. **UI:** use MUI components and the theme (`sx`, `theme.ts`) instead of custom CSS.
    Keep it accessible: labels on inputs, and keyboard-friendly controls. Patterns used in the app:
-   - Ad cards are not clickable as a whole. Actions live in the card's ⋮ menu (Details, Delete).
+   - Ad cards are not clickable as a whole. Actions live in the card's ⋮ menu (Details, Archive, Analyse again, Delete).
    - Destructive actions ask for confirmation in a dialog, with the focus starting on "Cancel".
    - When an element disappears (e.g. a deleted card), move the focus somewhere sensible, such as the page heading.
    - Text on coloured chips needs a contrast of at least 4.5:1. Prefer a light background with dark text.
@@ -122,17 +136,27 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 
 1. ✅ Foundations: web app with login, server, `job_ads` table with RLS
 2. ✅ Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
-   for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`
+   for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`.
+   `POST /api/ads/:id/reanalyze` runs it again for a saved ad (from the saved text; the link is
+   downloaded again only if there is no text). It replaces the extracted fields, user corrections
+   included, keeps the application status, and leaves the ad unchanged if it fails.
+   "Analyse again" in the card's ⋮ menu and on the detail view (Offer card) calls it, after a
+   confirmation dialog.
 3. ✅ Desktop UI
    - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`, `/ads/:id`
    - ✅ Add-ad form on its own page: link or pasted text, both on one view (no tabs)
    - ✅ Ad list; Active / Archived tabs (`/ads?view=archived`)
-   - ✅ Ad detail view (`/ads/:id`): key facts, skills, benefits, original text, link to the source
+   - ✅ Ad detail view (`/ads/:id`): "About the role" and "About the company" sections, key facts,
+     skills, benefits, original text, link to the source.
+     Right column: an "Application" card (status chip + timeline) and an "Offer" card (salary,
+     work mode, contract, location, link to the source, delete). Each fact is shown once.
+     The pencil on the Offer card opens one form for all of its facts (the AI can get them wrong).
+     Seniority is still extracted, but not shown and not searched.
    - ✅ Archive an ad from the card's ⋮ menu; delete it for good from the ⋮ menu or the detail view,
      after a confirmation dialog
    - ✅ Search and a status filter on the list, done in the browser (`lib/filterAds.ts`):
      - search starts at 3 characters and updates on every key; it looks in company, title, location,
-       work mode, seniority, contract types and skills, ignoring case and accents ("krakow" finds "Kraków")
+       work mode, contract types and skills, ignoring case and accents ("krakow" finds "Kraków")
      - status filter: any of the chosen statuses, Active tab only
      - kept in the URL: `q` and `status` (repeat the key for several statuses), next to `view`.
        Code that changes the URL must keep the other keys. The search box follows the URL when it
@@ -142,9 +166,10 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
      - When a status change hides a card (other tab, or the status filter), show a notice and move
        focus to the heading.
      - Work mode, location and tech filters were tried and left out on purpose; add them only if needed.
-4. 🚧 Application tracking
+4. ✅ Application tracking
    - ✅ Application status per ad: New, Applied, In progress, Waiting for response, Rejected, Archived.
      Change it from the chip on the card or on the detail view.
-   - A timeline of status changes with dates (planned: a separate `application_events` table)
+   - ✅ Timeline of status changes on the detail view (`application_events`, written by a DB trigger):
+     newest first, with the date, the previous status and the time since the previous change
 5. Flutter mobile app; extras such as matching ads to the user's skills
 

@@ -18,6 +18,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
+import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined'
 import { Link as RouterLink, useLocation } from 'react-router'
 import type { FromListState } from '../lib/listState'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
@@ -29,6 +30,7 @@ import WorkModeChip from './WorkModeChip'
 import ApplicationStatusChip from './ApplicationStatusChip'
 import { useApplicationStatus } from '../hooks/useApplicationStatus'
 import DeleteAdDialog from './DeleteAdDialog'
+import ReanalyzeAdDialog from './ReanalyzeAdDialog'
 import { adLabel, formatDate, formatSalary } from '../lib/format'
 
 /** How many tech skills to show before "+N". */
@@ -53,12 +55,15 @@ interface Props {
   onDeleted: (ad: JobAd) => void
   /** Called with the updated ad and its previous status after the status changed (including Archive). */
   onStatusChange: (ad: JobAd, previous: ApplicationStatus) => void
+  /** Called with the updated ad after "Analyse again". */
+  onReanalyzed: (ad: JobAd) => void
 }
 
-export default function AdCard({ ad, onDeleted, onStatusChange }: Props) {
+export default function AdCard({ ad, onDeleted, onStatusChange, onReanalyzed }: Props) {
   const location = useLocation()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [reanalyzeOpen, setReanalyzeOpen] = useState(false)
   const status = useApplicationStatus(ad, onStatusChange)
   const menuOpen = menuAnchor !== null
   const menuId = `ad-menu-${ad.id}`
@@ -135,6 +140,20 @@ export default function AdCard({ ad, onDeleted, onStatusChange }: Props) {
                 <ArchiveOutlinedIcon fontSize="small" />
               </ListItemIcon>
               <ListItemText>Archive</ListItemText>
+            </MenuItem>
+          )}
+          {/* Needs the saved text or the link; an ad always has one of them. */}
+          {(ad.raw_text || ad.source_url) && (
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null)
+                setReanalyzeOpen(true)
+              }}
+            >
+              <ListItemIcon>
+                <AutorenewOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Analyse again</ListItemText>
             </MenuItem>
           )}
           <MenuItem
@@ -226,6 +245,15 @@ export default function AdCard({ ad, onDeleted, onStatusChange }: Props) {
         onDeleted={() => {
           setConfirmOpen(false)
           onDeleted(ad)
+        }}
+      />
+      <ReanalyzeAdDialog
+        ad={ad}
+        open={reanalyzeOpen}
+        onClose={() => setReanalyzeOpen(false)}
+        onDone={(updated) => {
+          setReanalyzeOpen(false)
+          onReanalyzed(updated)
         }}
       />
       <Snackbar open={status.error !== null} autoHideDuration={6000} onClose={status.clearError}>

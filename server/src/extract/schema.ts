@@ -31,9 +31,20 @@ export const JobAdExtractionSchema = z.object({
     .array(z.string())
     .describe('Required technical skills, one skill per item, e.g. "React", "TypeScript"'),
   nice_to_have: z.array(z.string()).describe('Optional technical skills, one skill per item'),
+  job_description: z
+    .string()
+    .nullable()
+    .describe('A short summary of the role: what the person will do, the team and the project. 2 to 5 sentences'),
+  company_description: z
+    .string()
+    .nullable()
+    .describe('A short summary of the hiring company as the ad describes it: what it does, industry, size. 1 to 4 sentences'),
 })
 
 export type JobAdExtraction = z.infer<typeof JobAdExtractionSchema>
+
+/** The :id in /api/ads/:id/reanalyze. */
+export const AdIdSchema = z.uuid()
 
 /** Body of POST /api/ads/extract: exactly one of `text` or `url`. */
 export const ExtractRequestSchema = z.union([

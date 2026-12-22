@@ -99,6 +99,19 @@ export default function JobAdsPage() {
     setSearchParams(params)
   }
 
+  // "Analyse again" finished. The new company, title or skills may no longer match the search:
+  // then the card disappears, so say so and move focus, as for a status change.
+  const handleReanalyzed = (updated: JobAd) => {
+    setAds((current) => current.map((a) => (a.id === updated.id ? updated : a)))
+    const name = adLabel(updated)
+    if (filterAds([updated], filters).length === 0) {
+      setNotice(`Analysed again: ${name}. It no longer matches your search.`)
+      requestAnimationFrame(() => headingRef.current?.focus())
+    } else {
+      setNotice(`Analysed again: ${name}`)
+    }
+  }
+
   // The status changed in a card. If the ad moved to the other tab, say so and move focus,
   // because its card (and the focused control in it) is no longer on this tab.
   const handleStatusChange = (updated: JobAd, previous: ApplicationStatus) => {
@@ -253,7 +266,13 @@ export default function JobAdsPage() {
 
       <Stack spacing={2}>
         {visibleAds.map((ad) => (
-          <AdCard key={ad.id} ad={ad} onDeleted={handleDeleted} onStatusChange={handleStatusChange} />
+          <AdCard
+            key={ad.id}
+            ad={ad}
+            onDeleted={handleDeleted}
+            onStatusChange={handleStatusChange}
+            onReanalyzed={handleReanalyzed}
+          />
         ))}
       </Stack>
     </>

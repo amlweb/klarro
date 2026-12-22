@@ -11,22 +11,28 @@ import {
   Chip,
   Divider,
   Grid,
+  IconButton,
   Skeleton,
+  Snackbar,
+  Tooltip,
   Stack,
   Typography,
 } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SearchOffOutlinedIcon from '@mui/icons-material/SearchOffOutlined'
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router'
 import { listUrlFrom } from '../lib/listState'
 import { getJobAd } from '../lib/jobs'
-import { adLabel, formatDate, formatSalary } from '../lib/format'
+import { adLabel, formatSalary } from '../lib/format'
 import type { JobAd } from '../lib/types'
-import WorkModeChip from '../components/WorkModeChip'
 import { isHttpUrl } from '../lib/url'
 import DeleteAdButton from '../components/DeleteAdButton'
+import ReanalyzeAdButton from '../components/ReanalyzeAdButton'
+import StatusTimeline from '../components/StatusTimeline'
+import EditOfferDialog from '../components/EditOfferDialog'
 import ApplicationStatusChip from '../components/ApplicationStatusChip'
 import { useApplicationStatus } from '../hooks/useApplicationStatus'
 
@@ -58,6 +64,24 @@ function BackButton() {
   )
 }
 
+/** A titled block of text written by Claude from the ad, or a short note when there is none. */
+function TextSection({ title, text }: { title: string; text: string | null }) {
+  return (
+    <Box component="section">
+      <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>
+        {title}
+      </Typography>
+      {text ? (
+        <Typography sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word', lineHeight: 1.65 }}>{text}</Typography>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          Not described in the ad.
+        </Typography>
+      )}
+    </Box>
+  )
+}
+
 /** A titled list of chips, or a short note when the list is empty. */
 function ChipSection({ title, items, tinted = false }: { title: string; items: string[]; tinted?: boolean }) {
   return (
@@ -85,17 +109,37 @@ function ChipSection({ title, items, tinted = false }: { title: string; items: s
   )
 }
 
-/** One row in the "Key facts" card. */
+/** One row in a facts card. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box>
       <Typography variant="caption" color="text.secondary" component="dt">
         {label}
       </Typography>
-      <Typography variant="body2" component="dd" sx={{ m: 0, fontWeight: 500 }}>
+      <Typography variant="body2" component="dd" sx={{ m: 0, fontWeight: 500, wordBreak: 'break-word' }}>
         {children ?? '—'}
       </Typography>
     </Box>
+  )
+}
+
+/** A card on the right column, with a heading and an optional button next to it (e.g. Edit). */
+function SideCard({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <Card component="section" aria-label={title}>
+      <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'center', justifyContent: 'space-between', minHeight: 40, mb: 1.5, mt: -1 }}
+        >
+          <Typography variant="subtitle1" component="h2">
+            {title}
+          </Typography>
+          {action}
+        </Stack>
+        {children}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -104,6 +148,8 @@ function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }
   const location = useLocation()
   const status = useApplicationStatus(ad, onChange)
   const salary = formatSalary(ad)
+  const [editing, setEditing] = useState(false)
+  const [reanalyzed, setReanalyzed] = useState(false)
 
   const handleDeleted = () => {
     const state: DeletedAdState = { deleted: { label: adLabel(ad) } }
@@ -120,19 +166,12 @@ function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }
         <Typography variant="h4" component="h1" sx={{ wordBreak: 'break-word' }}>
           {ad.company ?? ad.title ?? 'Untitled ad'}
         </Typography>
-        {/* Company first; the job title (if the company is the heading) and the location below. */}
-        {((ad.company && ad.title) || ad.location) && (
+        {/* Company first, the job title below. Location, work mode and contract are in the "Offer" card. */}
+        {ad.company && ad.title && (
           <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: '1.05rem' }}>
-            {[ad.company ? ad.title : null, ad.location].filter(Boolean).join(' · ')}
+            {ad.title}
           </Typography>
         )}
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 2 }}>
-          <WorkModeChip mode={ad.work_mode} />
-          {ad.seniority && <Chip size="small" variant="outlined" label={ad.seniority} />}
-          {ad.contract_types.map((c) => (
-            <Chip key={c} size="small" variant="outlined" label={c} />
-          ))}
-        </Stack>
       </Box>
 
       {failed && (
@@ -157,6 +196,8 @@ function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 8 }} sx={{ order: { xs: 2, md: 1 } }}>
           <Stack spacing={4}>
+            <TextSection title="About the role" text={ad.job_description} />
+            <TextSection title="About the company" text={ad.company_description} />
             <ChipSection title="Required skills" items={ad.tech_requirements} tinted />
             <ChipSection title="Nice to have" items={ad.nice_to_have} />
             <ChipSection title="Benefits" items={ad.benefits} />
@@ -183,34 +224,54 @@ function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }} sx={{ order: { xs: 1, md: 2 } }}>
-          <Card sx={{ position: { md: 'sticky' }, top: { md: 88 } }}>
-            <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
-              <Typography variant="subtitle1" component="h2" sx={{ mb: 2 }}>
-                Key facts
-              </Typography>
-              <Stack component="dl" spacing={2} sx={{ m: 0 }}>
-                <Fact label="Application status">
+          <Stack spacing={3}>
+            <SideCard title="Application">
+              <Box component="dl" sx={{ m: 0 }}>
+                <Fact label="Status">
                   <Box component="span" sx={{ display: 'inline-block', mt: 0.5 }}>
                     <ApplicationStatusChip ad={ad} onSelect={status.setStatus} busy={status.busy} />
                   </Box>
-                  {status.error && (
-                    <Alert severity="error" onClose={status.clearError} sx={{ mt: 1 }}>
-                      {status.error}
-                    </Alert>
-                  )}
                 </Fact>
-                <Fact label="Status since">{formatDate(ad.status_changed_at)}</Fact>
+              </Box>
+              {status.error && (
+                <Alert severity="error" onClose={status.clearError} sx={{ mt: 1.5 }}>
+                  {status.error}
+                </Alert>
+              )}
+              <Divider sx={{ my: 2.5 }} />
+              {/* Reloads whenever the status changes (status_changed_at is updated by the database). */}
+              <StatusTimeline jobAdId={ad.id} refreshKey={ad.status_changed_at} />
+            </SideCard>
+
+            <SideCard
+              title="Offer"
+              action={
+                <Tooltip title="Edit offer">
+                  {/* The span keeps the tooltip working while the button is disabled. */}
+                  <span>
+                    <IconButton
+                      onClick={() => setEditing(true)}
+                      // Not while a status change saves: two answers could arrive in the wrong order.
+                      disabled={status.busy}
+                      aria-label="Edit offer: salary, work mode, contract and location"
+                      sx={{ mr: -1 }}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              }
+            >
+              <Stack component="dl" spacing={2} sx={{ m: 0 }}>
                 <Fact label="Salary">{salary}</Fact>
                 <Fact label="Work mode">{ad.work_mode ? workModeText[ad.work_mode] : null}</Fact>
                 <Fact label="Contract">{ad.contract_types.length ? ad.contract_types.join(', ') : null}</Fact>
-                <Fact label="Seniority">{ad.seniority}</Fact>
                 <Fact label="Location">{ad.location}</Fact>
-                <Fact label="Added">{formatDate(ad.created_at)}</Fact>
               </Stack>
               {/* Check the scheme: a row could hold e.g. a javascript: link, which must never go into href. */}
-              {ad.source_url && isHttpUrl(ad.source_url) && (
-                <>
-                  <Divider sx={{ my: 2.5 }} />
+              <Divider sx={{ my: 2.5 }} />
+              <Stack spacing={1}>
+                {ad.source_url && isHttpUrl(ad.source_url) && (
                   <Button
                     href={ad.source_url}
                     target="_blank"
@@ -221,14 +282,44 @@ function AdDetail({ ad, onChange }: { ad: JobAd; onChange: (ad: JobAd) => void }
                   >
                     Open original ad
                   </Button>
-                </>
-              )}
+                )}
+                {/* Needs the saved text or the link; an ad always has one of them. */}
+                {(ad.raw_text || ad.source_url) && (
+                  <ReanalyzeAdButton
+                    ad={ad}
+                    // Not while a status change saves: two answers could arrive in the wrong order.
+                    disabled={status.busy}
+                    onDone={(updated) => {
+                      onChange(updated)
+                      setReanalyzed(true)
+                    }}
+                  />
+                )}
+              </Stack>
               <Divider sx={{ my: 2.5 }} />
               <DeleteAdButton ad={ad} onDeleted={handleDeleted} />
-            </CardContent>
-          </Card>
+            </SideCard>
+          </Stack>
         </Grid>
       </Grid>
+
+      <Snackbar
+        open={reanalyzed}
+        autoHideDuration={6000}
+        onClose={() => setReanalyzed(false)}
+        message="Analysed again. The details are up to date."
+      />
+
+      {editing && (
+        <EditOfferDialog
+          ad={ad}
+          onClose={() => setEditing(false)}
+          onSaved={(updated) => {
+            setEditing(false)
+            onChange(updated)
+          }}
+        />
+      )}
     </>
   )
 }

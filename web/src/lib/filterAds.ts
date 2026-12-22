@@ -45,7 +45,6 @@ function searchText(ad: JobAd): string {
       ad.title,
       ad.location,
       ad.work_mode ? workModeWords[ad.work_mode] : null,
-      ad.seniority,
       ...ad.contract_types,
       ...ad.tech_requirements,
       ...ad.nice_to_have,
@@ -58,7 +57,7 @@ function searchText(ad: JobAd): string {
 /**
  * Keeps the ads that match:
  * - query (3+ characters): every word appears in company, title, location, work mode,
- *   seniority, contract types or skills
+ *   contract types or skills
  * - statuses: the ad has one of the chosen statuses
  */
 export function filterAds(ads: JobAd[], f: AdFilters): JobAd[] {
