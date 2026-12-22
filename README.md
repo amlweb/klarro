@@ -1,17 +1,84 @@
 # Klarro
 
-Paste a job ad (text or link) and get the key facts: location, work mode, contract type, benefits and technical requirements.
+[![CI](https://github.com/amlweb/klarro/actions/workflows/ci.yml/badge.svg)](https://github.com/amlweb/klarro/actions/workflows/ci.yml)
+
+**Klarro turns messy job ads into clear, comparable data.**
+Paste a link or the text of a job ad, and Klarro uses AI to pull out the key facts: job title, company,
+location, work mode (remote / hybrid / on-site), contract type (e.g. UoP, B2B), seniority, salary range,
+benefits, and required and nice-to-have skills. Every ad is saved to your own account, so you can keep
+track of the offers you are looking at.
+
+## Why I built it
+
+I built Klarro during my own job search. I was applying to many offers at once, and I needed one place
+to keep the ads I had applied to, see them side by side, and know where each application stands.
+
+Job ads put the same facts in different places, in different words, and often in two languages.
+Comparing ten offers means reading ten long pages. Klarro reads each ad once and keeps only the parts
+that matter for a decision, in the same format every time. The next step is **application tracking**:
+a status and a timeline for every ad (applied, interview, offer, rejected), so the whole process is
+visible at a glance.
+
+It is also my portfolio project: a full-stack app with an AI feature, built with production habits
+such as row-level security, input validation, CI and small pull requests.
+
+## How it works
+
+1. The user signs in through **Supabase Auth** (email and password, or Google).
+2. On the **Add ad** page, the user pastes a link or the ad text. The web app sends it to the server,
+   with the user's login token.
+3. For a link, the server downloads the page and turns the HTML into plain text. It also reads the
+   `JobPosting` data that many job boards embed in the page.
+4. The server sends the text to **Claude** and asks for JSON that matches a fixed schema.
+   The answer is checked with **Zod** before anything is saved.
+5. The ad is saved in **Postgres** as the signed-in user, so database rules decide who can see it.
+6. The user goes back to **My job applications** and sees the new ad with its key facts. If the extraction
+   failed, the ad is still in the list, marked as failed.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Material UI 9, React Router |
+| Backend | Node.js, Express 5, TypeScript |
+| Database and auth | Supabase: PostgreSQL with Row Level Security, email/password and Google sign-in |
+| AI | Claude API (Anthropic SDK) with structured outputs |
+| Validation | Zod, for request bodies and AI output |
+| Quality | TypeScript strict mode, oxlint, GitHub Actions CI on every pull request |
+| Mobile (planned) | Flutter, using the same backend |
+
+## Engineering highlights
+
+- **Security by default.** Every table has Row Level Security with owner-only rules. The server
+  talks to the database *as the user*, not with an admin key.
+- **Secrets stay on the server.** The browser gets only public values. The AI API key lives only
+  in the server's environment.
+- **Safe URL fetching.** Before the server downloads a link, it blocks private and internal
+  addresses (protection against SSRF), checks every redirect, and limits time and size.
+- **Reliable AI output.** Claude must answer in a fixed JSON schema. A missing fact becomes
+  `null` instead of a guess, and the server validates the result before it saves it.
+- **Failures stay visible.** An ad is saved as `pending` first, then marked `done` or `failed`,
+  so the user never loses an ad without knowing why.
+
+## Project structure
 
 | Folder | What it is |
 |---|---|
 | `web/` | Desktop web app: React + Vite + Material UI + TypeScript |
-| `server/` | Node.js API (Express). Talks to Claude in step 2. |
-| `supabase/migrations/` | Database schema (already applied to the Supabase project "Klarro") |
+| `server/` | Node.js API (Express): page fetching and AI extraction |
+| `supabase/migrations/` | Database schema and security rules |
+| `docs/` | Setup notes, e.g. [Google sign-in](docs/social-login.md) |
+| `.github/workflows/` | CI: build, lint and type check on every pull request |
 | `mobile/` | Later: Flutter app |
 
 ## Run it locally
 
-You need Node.js 22 or newer.
+You need:
+
+- **Node.js 22** or newer
+- A **Supabase** project. Run the SQL files from `supabase/migrations/` in its SQL Editor.
+  For Google sign-in, also follow [docs/social-login.md](docs/social-login.md).
+- A **Claude API key** from the [Claude Console](https://platform.claude.com), for the AI extraction
 
 ```bash
 # 1. Web app  → http://localhost:5173
@@ -22,7 +89,7 @@ npm run dev
 
 # 2. Server   → http://localhost:3001/health
 cd server
-cp .env.example .env         # then fill in the values
+cp .env.example .env         # then fill in Supabase values and ANTHROPIC_API_KEY
 npm install
 npm run dev
 ```
@@ -38,9 +105,22 @@ npm run dev           # starts web + server; Ctrl+C stops both
 
 Use `npm run dev:web` or `npm run dev:server` to start only one app.
 
+Then open http://localhost:5173, sign in, and click **Add ad**.
+
+| Page | URL |
+|---|---|
+| Sign in | `/login` |
+| My job applications | `/ads` |
+| Add an ad | `/ads/new` |
+
 ## Roadmap
 
 1. ✅ Foundations: repo, Supabase project, login, `job_ads` table
-2. Extraction with Claude (`POST /api/ads/extract`)
-3. Desktop UI: add-ad form, detail view, list with filters
-4. Flutter mobile app on the same backend
+2. ✅ Extraction with Claude (`POST /api/ads/extract`)
+3. 🚧 Desktop UI
+   - ✅ Add-ad form on its own page (`/ads/new`), link or pasted text
+   - List of ads with status (done / failed)
+   - Ad detail view
+   - Filters: work mode, location, tech
+4. Application tracking: status and progress for every ad you applied to
+5. Flutter mobile app on the same backend
