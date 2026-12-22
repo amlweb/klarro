@@ -11,13 +11,18 @@ seniority, salary, benefits, required and nice-to-have technical skills.
 Ads are saved per user so they can be listed, filtered and compared.
 It is multi-user and starts as a desktop web app. A mobile app comes later.
 
+The owner built it during a personal job search, to organise the ads the owner applied to and to track
+the status and progress of each application (application tracking is a planned step).
+It is also a **portfolio project shown to recruiters**, so code quality, clear commits and
+an accurate `README.md` matter. The README describes only features that already work.
+
 ## Stack
 
 | Part | Tech |
 |---|---|
-| `web/` | React 19, Vite, TypeScript, Material UI (MUI) 9, `@supabase/supabase-js` |
+| `web/` | React 19, Vite, TypeScript, Material UI (MUI) 9, React Router, `@supabase/supabase-js` |
 | `server/` | Node.js 22+, Express, TypeScript (run with `tsx`) |
-| Database and auth | Supabase: Postgres with Row Level Security, email/password Auth |
+| Database and auth | Supabase: Postgres with Row Level Security, Auth with email/password and Google |
 | AI extraction | Claude API via the official `@anthropic-ai/sdk`, called from `server/` only |
 | Mobile (later) | Flutter, using the same Supabase project and server API |
 
@@ -26,12 +31,16 @@ It is multi-user and starts as a desktop web app. A mobile app comes later.
 ```
 package.json            Root scripts only: `npm run dev` starts all apps (concurrently)
 web/                    React app
-  src/main.tsx          ThemeProvider + AuthProvider + App
+  src/main.tsx          ThemeProvider + BrowserRouter + AuthProvider + App
+  src/App.tsx           Routes: /login, /ads, /ads/new; RequireAuth and GuestOnly guards
   src/theme.ts          MUI theme (colours, shape). Style through the theme first.
   src/auth/             AuthProvider and useAuth() (Supabase session)
   src/lib/supabase.ts   Browser Supabase client
   src/lib/types.ts      JobAd type (mirrors the job_ads table)
-  src/pages/            LoginPage, JobAdsPage
+  src/lib/jobs.ts       Supabase queries for job_ads (listJobAds). Pages import these, never query directly.
+  src/lib/api.ts        Calls to our server (extractAd), with the user's token
+  src/components/       AppLayout (top bar for signed-in pages), AddAdForm
+  src/pages/            LoginPage, JobAdsPage (/ads), AddAdPage (/ads/new)
 server/
   src/index.ts          Express app and routes
   src/auth.ts           requireUser middleware (checks the Bearer token)
@@ -40,6 +49,8 @@ server/
   src/extract/fetchPage.ts  Downloads a URL (SSRF guard, limits) and cleans HTML to text
   src/extract/claude.ts     The Claude call (structured outputs) and the system prompt
 supabase/migrations/    SQL schema. Every DB change gets a new migration file here.
+.github/workflows/ci.yml  CI on every PR to main: web build + lint, server type check
+docs/                   Setup notes, e.g. social-login.md (Google sign-in)
 mobile/                 (later) Flutter app
 ```
 
@@ -57,6 +68,9 @@ Checks before you finish a change:
 
 - `cd web && npm run build` (type check and build) and `npm run lint` (oxlint)
 - `cd server && npx tsc --noEmit`
+
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request. The `main` branch is
+protected: changes go in through pull requests, and the `web` and `server` checks must pass.
 
 ## Data model
 
@@ -80,13 +94,24 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 5. **UI:** use MUI components and the theme (`sx`, `theme.ts`) instead of custom CSS.
    Keep it accessible: labels on inputs, and keyboard-friendly controls.
 6. **TypeScript strict** everywhere. Avoid `any`.
-7. **Small, focused commits** with clear messages.
+7. **Git:** never commit or push without the owner's approval, and ask again for each commit.
+   The owner decides how changes are grouped into commits and branches; do not propose splitting them.
+   Clear commit messages.
+8. **Branch names** use a type prefix and a short kebab-case description:
+   `feat/…`, `fix/…`, `docs/…`, `core/…`, `ci/…`, `refactor/…`, `chore/…`. Never `claude/…`.
 
 ## Roadmap
 
 1. ✅ Foundations: web app with login, server, `job_ads` table with RLS
 2. ✅ Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
    for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`
-3. Desktop UI: add-ad form, ad detail view, list with filters (work mode, location, tech)
-4. Flutter mobile app; extras such as matching ads to the user's skills and application tracking
+3. 🚧 Desktop UI
+   - ✅ Routing (React Router): `/login`, `/ads`, `/ads/new`
+   - ✅ Add-ad form on its own page: link or pasted text, both on one view (no tabs)
+   - Ad list with status chips (failed / pending)
+   - Ad detail view (planned URL: `/ads/:id`)
+   - Filters on the list: work mode, location, tech
+4. Application tracking: a status for every ad the user applied to (e.g. applied, interview,
+   offer, rejected) and a timeline of its progress
+5. Flutter mobile app; extras such as matching ads to the user's skills
 
