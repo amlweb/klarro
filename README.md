@@ -41,6 +41,6 @@ Use `npm run dev:web` or `npm run dev:server` to start only one app.
 ## Roadmap
 
 1. ✅ Foundations: repo, Supabase project, login, `job_ads` table
-2. Extraction with Claude (`POST /api/ads/extract`)
+2. ✅ Extraction with Claude (`POST /api/ads/extract`)
 3. Desktop UI: add-ad form, detail view, list with filters
 4. Flutter mobile app on the same backend

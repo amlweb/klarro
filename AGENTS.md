@@ -85,7 +85,7 @@ When you change the schema, update the migration, `web/src/lib/types.ts` and the
 ## Roadmap
 
 1. ✅ Foundations: web app with login, server, `job_ads` table with RLS
-2. Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
+2. ✅ Extraction: `POST /api/ads/extract` takes `{ text }` or `{ url }`, fetches and cleans the page
    for a URL, asks Claude for structured JSON, validates it and saves it to `job_ads`
 3. Desktop UI: add-ad form, ad detail view, list with filters (work mode, location, tech)
 4. Flutter mobile app; extras such as matching ads to the user's skills and application tracking
