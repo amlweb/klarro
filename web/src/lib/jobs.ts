@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { ApplicationStatus, JobAd } from './types'
+import type { ApplicationEvent, ApplicationStatus, JobAd } from './types'
 
 /**
  * Data access for the job_ads table, straight from the browser.
@@ -46,6 +46,33 @@ export async function updateApplicationStatus(id: string, status: ApplicationSta
     .maybeSingle()
   if (error) throw new Error(error.message)
   // No row: the ad was deleted (e.g. in another tab), or RLS hides it.
+  if (!data) throw new Error('This ad no longer exists. Refresh the page.')
+  return data as JobAd
+}
+
+/** The status history of one ad, newest first. Written by a database trigger, read-only here. */
+export async function listApplicationEvents(jobAdId: string): Promise<ApplicationEvent[]> {
+  const { data, error } = await supabase
+    .from('application_events')
+    .select('id, job_ad_id, from_status, to_status, created_at')
+    .eq('job_ad_id', jobAdId)
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as ApplicationEvent[]
+}
+
+/** The fields the user can correct by hand in the "Offer" card on the detail view. */
+export type JobAdDetailsPatch = Partial<
+  Pick<
+    JobAd,
+    'salary_min' | 'salary_max' | 'salary_currency' | 'salary_period' | 'work_mode' | 'contract_types' | 'location'
+  >
+>
+
+/** Saves the user's corrections to the extracted fields. Only the given fields change. */
+export async function updateJobAdDetails(id: string, patch: JobAdDetailsPatch): Promise<JobAd> {
+  const { data, error } = await supabase.from('job_ads').update(patch).eq('id', id).select().maybeSingle()
+  if (error) throw new Error(error.message)
   if (!data) throw new Error('This ad no longer exists. Refresh the page.')
   return data as JobAd
 }

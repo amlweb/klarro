@@ -23,7 +23,11 @@ Rules:
   If there are different ranges per contract type, use the first one given.
 - work_mode: "unknown" if the ad does not say.
 - tech_requirements vs nice_to_have: "nice to have", "mile widziane", "a plus" -> nice_to_have.
-- Skills: one technology per item, normal spelling ("TypeScript", not "typescript / TS").`
+- Skills: one technology per item, normal spelling ("TypeScript", not "typescript / TS").
+- job_description and company_description: your own short summary in plain sentences (no lists, no
+  marketing phrases), in the language of the ad. Use only what the ad says: do not add facts about
+  the company from your own knowledge. If the ad says nothing about the company, return null.
+  A recruitment agency's text about itself is not the company description; describe the hiring company.`
 
 /** Sends the ad text to Claude and returns the validated fields. */
 export async function extractJobAd(adText: string): Promise<JobAdExtraction> {

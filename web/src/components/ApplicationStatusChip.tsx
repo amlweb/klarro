@@ -1,26 +1,11 @@
-import { useState, type ReactElement } from 'react'
+import { useState } from 'react'
 import { Box, Chip, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
-import BookmarkBorderOutlinedIcon from '@mui/icons-material/BookmarkBorderOutlined'
-import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
-import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
-import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty'
-import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined'
-import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
 import CheckIcon from '@mui/icons-material/Check'
 import { adLabel } from '../lib/format'
 import { APPLICATION_STATUSES, applicationStatusStyle } from '../lib/applicationStatus'
+import { applicationStatusIcon } from '../lib/applicationStatusIcons'
 import type { ApplicationStatus, JobAd } from '../lib/types'
-
-/** An icon for every status, so the status is not shown by colour alone. */
-const applicationStatusIcon: Record<ApplicationStatus, ReactElement> = {
-  new: <BookmarkBorderOutlinedIcon />,
-  applied: <SendOutlinedIcon />,
-  in_progress: <ForumOutlinedIcon />,
-  waiting: <HourglassEmptyIcon />,
-  rejected: <CancelOutlinedIcon />,
-  archived: <Inventory2OutlinedIcon />,
-}
 
 interface Props {
   ad: Pick<JobAd, 'id' | 'title' | 'company' | 'application_status'>

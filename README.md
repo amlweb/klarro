@@ -5,7 +5,7 @@
 **Klarro turns messy job ads into clear, comparable data.**
 Paste a link or the text of a job ad, and Klarro uses AI to pull out the key facts: job title, company,
 location, work mode (remote / hybrid / on-site), contract type (e.g. UoP, B2B), seniority, salary range,
-benefits, and required and nice-to-have skills. Every ad is saved to your own account, so you can keep
+benefits, required and nice-to-have skills, and a short description of the role and of the company. Every ad is saved to your own account, so you can keep
 track of the offers you are looking at.
 
 ## Why I built it
@@ -29,19 +29,25 @@ such as row-level security, input validation, CI and small pull requests.
    with the user's login token.
 3. For a link, the server downloads the page and turns the HTML into plain text. It also reads the
    `JobPosting` data that many job boards embed in the page.
-4. The server sends the text to **Claude** and asks for JSON that matches a fixed schema.
+4. The server sends the text to **Claude** and asks for JSON that matches a fixed schema, including
+   a short description of the role and of the company, written only from what the ad says.
    The answer is checked with **Zod** before anything is saved.
 5. The ad is saved in **Postgres** as the signed-in user, so database rules decide who can see it.
 6. The user goes back to **My job applications** and sees the new ad with its key facts. If the extraction
-   failed, the ad is still in the list, marked as failed.
+   failed, the ad is still in the list, marked as failed. If the AI got the salary, work mode,
+   contract types or location wrong, the user corrects them by hand on the ad's details
+   (one **Edit offer** form).
 7. The user tracks each application by clicking its **status** chip: New → Applied → In progress →
-   Waiting for response → Rejected, or Archived to hide it from the main list.
+   Waiting for response → Rejected, or Archived to hide it from the main list. Every change is
+   recorded, and the ad's details show a **timeline** with dates and the time between steps.
 8. The user finds ads with the **search box** (results update while typing, from 3 characters, and
    ignore Polish accents; it covers company, job title, location, work mode and skills) and can
    **filter** by application status. The search and filter stay in the address, so coming back from
    an ad's details returns to the same list.
-9. From each ad's **⋮** menu, the user opens **Details** (all extracted facts, the original text and
-   a link to the source), **archives** the ad, or **deletes** it for good after a confirmation.
+9. From each ad's **⋮** menu, the user opens **Details** (about the role and the company, all extracted
+   facts, the timeline, the original text and a link to the source), **archives** the ad, runs
+   **Analyse again** (Claude reads the saved text again; the status and timeline stay), or **deletes**
+   it for good. Analyse again and Delete are also on the ad's details, and both ask for confirmation first.
 
 ## Tech stack
 
@@ -65,8 +71,12 @@ such as row-level security, input validation, CI and small pull requests.
   addresses (protection against SSRF), checks every redirect, and limits time and size.
 - **Reliable AI output.** Claude must answer in a fixed JSON schema. A missing fact becomes
   `null` instead of a guess, and the server validates the result before it saves it.
+- **History you can trust.** Status changes are recorded by a database trigger into a read-only
+  table, so the timeline cannot be edited or faked from the browser.
 - **Failures stay visible.** An ad is saved as `pending` first, then marked `done` or `failed`,
-  so the user never loses an ad without knowing why.
+  so the user never loses an ad without knowing why. A failed "Analyse again" leaves the ad as it was.
+- **No made-up facts.** The prompt allows Claude to use only what the ad says, so a company
+  description never mixes in outdated or invented details.
 - **Accessible UI.** Every control works with the keyboard, menus and dialogs have ARIA labels,
   focus moves to a sensible place after a delete, and chip colours have a contrast of at least 7:1.
 - **Safe links.** Stored URLs are checked before they go into a link, so only `http` and `https`
@@ -129,14 +139,17 @@ Then open http://localhost:5173, sign in, and click **Add ad**.
 ## Roadmap
 
 1. ✅ Foundations: repo, Supabase project, login, `job_ads` table
-2. ✅ Extraction with Claude (`POST /api/ads/extract`)
+2. ✅ Extraction with Claude (`POST /api/ads/extract`); "Analyse again" for a saved ad
+   (`POST /api/ads/:id/reanalyze`)
 3. ✅ Desktop UI
    - ✅ Add-ad form on its own page (`/ads/new`), link or pasted text
    - ✅ List of ads, with Active and Archived tabs
-   - ✅ Ad detail view: key facts, skills, benefits, original text, link to the source
+   - ✅ Ad detail view: about the role and the company, key facts, skills, benefits, original text,
+     link to the source;
+     correct the salary, work mode, contract types and location by hand
    - ✅ Archive or delete an ad
    - ✅ Search (live, from 3 characters) and a status filter
-4. 🚧 Application tracking
+4. ✅ Application tracking
    - ✅ Application status per ad (New, Applied, In progress, Waiting for response, Rejected, Archived)
-   - Timeline of status changes
+   - ✅ Timeline of status changes, with dates
 5. Flutter mobile app on the same backend
